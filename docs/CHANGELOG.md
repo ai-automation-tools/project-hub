@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Architecture diagram re-pinned to d5b782f.** The cited `hub/hub.mjs` and `demo.yml` changes (Node 22+ header comment, action version bumps) moved no cited lines and touched no label or card, so only the pin and generated files changed (org upkeep).
 - **Roadmap refresh: P9-70 added, a read-only MCP endpoint.** MCP's 2026-07-28 spec dropped the session handshake, so a stateless `POST /mcp` with `search` and `read` tools now fits the zero-dependency server; it lets an agent query the workspace through the hub's deny-listed index.
 
 ## 2026-11-27

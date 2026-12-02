@@ -21,6 +21,7 @@
 | [**🎨 Design research**](ChatGPT-HTML-Design.md) | Markdown and HTML in an agent workspace |
 | [**🖤 Redesign**](REDESIGN.md) | The `obsidian` restyle: what changed, how the schemes share it |
 | [**🔒 Public release**](PUBLIC-RELEASE.md) | Privacy cleanup and the remaining history review |
+| [**🔭 Upstreams**](UPSTREAMS.md) | What the hub depends on outside the repo (Node, git, PowerShell, Chromium, GitHub Pages) and where each one announces changes |
 
 ---
 

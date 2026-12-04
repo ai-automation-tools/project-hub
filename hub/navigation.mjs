@@ -181,6 +181,17 @@ export function shellKey(e) {
   return /^Digit\d$/.test(e.code) ? e.code.slice(5) : null;
 }
 
+// Where the hub's Suite messages go: the framing page's own origin when the browser names it
+// (Chromium and Safari in ancestorOrigins, Firefox only in the referrer) and it is allowed, so
+// the parent's console isn't full of "target origin" warnings; each allowed origin when it doesn't.
+export function shellTargets(origins, win) {
+  let known = win.location.ancestorOrigins?.[0];
+  if (!known || known === 'null') {
+    try { known = new URL(win.document.referrer).origin; } catch { known = null; }
+  }
+  return known ? origins.filter((o) => o === known) : origins;
+}
+
 /** Next item index for a menu key over `count` enabled items, wrapping; -1 for any other key. */
 export function menuStep(count, from, key) {
   if (!count) return -1;

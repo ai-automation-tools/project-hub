@@ -16,7 +16,7 @@ import { md2html, sanitizeHtml, frontmatter, blurb, loadConfig, loadProjectConfi
   buildContentIndex, searchContent, CONTENT_FILE, countImages, IMAGE_WARN, validateNewRoot, writeSharedRoots, ROOT_TINTS, validateFolderIcon, writeFolderIcons, scanTree, writeScanDepth, projectsDir, createResolveId, runtimeServePaths, gitSignature, gitHitValid, routineStatus, parseStatusZ, roadmapProgress, recentDocs, RECENT_DOCS_MAX, linkTargets, headingAnchors, checkLinks, docTags, docMeta } from './hub.mjs';
 import { parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots, pushRecent,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, keyOf, removeBookmark, duplicateBookmark,
-  resolveBookmarks, RECENT_MAX, absolutePath, vscodeFilePath, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings, shellKey } from './navigation.mjs';
+  resolveBookmarks, RECENT_MAX, absolutePath, vscodeFilePath, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings, shellKey, shellTargets } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // P9-21: the server is three files; a source pin on scanner code reads them together.
@@ -1574,6 +1574,16 @@ test('the demo page is stamped with the commit it was built from', async () => {
   const ui = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
   assert.equal(ui.split(viewport).length - 1, 1, 'index.html still has exactly one viewport tag to anchor on');
   assert.ok(!/<meta[^>]+name="build"/i.test(ui), 'the local hub page carries no stamp of its own');
+});
+
+test("shellTargets: the parent's own origin when the browser names it, else every allowed one", () => {
+  const SUITE = 'http://localhost:9005', HUB2 = 'http://127.0.0.1:9005', list = [SUITE, HUB2];
+  const win = (ancestor, referrer = '') => ({ location: { ancestorOrigins: ancestor === undefined ? undefined : [ancestor] }, document: { referrer } });
+  assert.deepEqual(shellTargets(list, win(SUITE)), [SUITE]);
+  assert.deepEqual(shellTargets(list, win(undefined, `${HUB2}/#cronsole`)), [HUB2], 'Firefox: from the referrer');
+  assert.deepEqual(shellTargets(list, win('http://evil.test')), [], 'a parent not on the list gets nothing');
+  assert.deepEqual(shellTargets(list, win('null')), list, 'unknown: every allowed origin');
+  assert.deepEqual(shellTargets(list, win(undefined)), list);
 });
 
 test("shellKey: only the Suite shell's shortcuts, and only with Alt alone", () => {

@@ -173,6 +173,14 @@ export function isMenuKey(e) {
   return e.key === 'ContextMenu' || (e.key === 'F10' && !!e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey);
 }
 
+// The Suite shell's shortcuts (Alt+S → 's', Alt+0…9 → the digit), which the hub hands to the
+// shell when it's framed inside one; null for any other key. By `code`, so the layout doesn't matter.
+export function shellKey(e) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
+  if (e.code === 'KeyS') return 's';
+  return /^Digit\d$/.test(e.code) ? e.code.slice(5) : null;
+}
+
 /** Next item index for a menu key over `count` enabled items, wrapping; -1 for any other key. */
 export function menuStep(count, from, key) {
   if (!count) return -1;

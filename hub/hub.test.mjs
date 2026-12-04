@@ -16,7 +16,7 @@ import { md2html, sanitizeHtml, frontmatter, blurb, loadConfig, loadProjectConfi
   buildContentIndex, searchContent, CONTENT_FILE, countImages, IMAGE_WARN, validateNewRoot, writeSharedRoots, ROOT_TINTS, validateFolderIcon, writeFolderIcons, scanTree, writeScanDepth, projectsDir, createResolveId, runtimeServePaths, gitSignature, gitHitValid, routineStatus, parseStatusZ, roadmapProgress, recentDocs, RECENT_DOCS_MAX, linkTargets, headingAnchors, checkLinks, docTags, docMeta } from './hub.mjs';
 import { parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots, pushRecent,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, keyOf, removeBookmark, duplicateBookmark,
-  resolveBookmarks, RECENT_MAX, absolutePath, vscodeFilePath, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings } from './navigation.mjs';
+  resolveBookmarks, RECENT_MAX, absolutePath, vscodeFilePath, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings, shellKey } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // P9-21: the server is three files; a source pin on scanner code reads them together.
@@ -1574,4 +1574,16 @@ test('the demo page is stamped with the commit it was built from', async () => {
   const ui = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
   assert.equal(ui.split(viewport).length - 1, 1, 'index.html still has exactly one viewport tag to anchor on');
   assert.ok(!/<meta[^>]+name="build"/i.test(ui), 'the local hub page carries no stamp of its own');
+});
+
+test("shellKey: only the Suite shell's shortcuts, and only with Alt alone", () => {
+  const k = (code, mods = { altKey: true }) => shellKey({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, code, ...mods });
+  assert.equal(k('KeyS'), 's');
+  assert.equal(k('Digit0'), '0');
+  assert.equal(k('Digit5'), '5');
+  assert.equal(k('KeyS', {}), null);
+  assert.equal(k('Digit1', { altKey: true, ctrlKey: true }), null);
+  assert.equal(k('Digit1', { altKey: true, shiftKey: true }), null);
+  assert.equal(k('ArrowLeft'), null, 'Alt+arrows stay Back/Forward');
+  assert.equal(k('Numpad1'), null);
 });

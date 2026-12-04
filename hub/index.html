@@ -936,7 +936,7 @@ html.embed .themetog,html.embed .ex-head .glyph{display:none}
 import { routeHash, parseRoute, searchHash, parseSearch, SEARCH_TYPES, filterSearchPool, rankSearch, documentTarget, markdownLink, includeInSearch,
   BOOKMARKS_KEY, RECENT_KEY, parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings,
-  pushRecent, resolveBookmarks, keyOf, removeBookmark, duplicateBookmark, absolutePath, vscodeFilePath, isMenuKey, menuStep, sidebarKeyWidth } from '/navigation.mjs';
+  pushRecent, resolveBookmarks, keyOf, removeBookmark, duplicateBookmark, absolutePath, vscodeFilePath, isMenuKey, menuStep, sidebarKeyWidth, shellKey } from '/navigation.mjs';
 import { nodeAt, insertNode, removeNode, editNode, moveNode, folderList as favoriteFolders, countLinks, linksIn, mergeImport,
   parseBookmarksHtml, toBookmarksHtml } from '/favorites.mjs';
 // P9-04: content-search answers by query, dropped whenever a new scan arrives (reindex).
@@ -3475,14 +3475,15 @@ const setTheme = (name) => {
 $('#theme').onchange = (e) => setTheme(e.target.value);
 for (const b of document.querySelectorAll('.themetog button')) b.onclick = () => setTheme(b.dataset.mode);
 
-// Suite embed contract v1. Framed with ?embed=1, the hub hides its theme switch and glyph,
-// says `ready`, reports every route (hash changes and the history calls that skip them) and
-// follows the shell's light or dark, keeping your palette when it already matches. It talks
+// Suite embed contract v2. Framed with ?embed=1, the hub hides its theme switch and glyph,
+// says `ready`, reports every route (hash changes and the history calls that skip them),
+// follows the shell's light or dark, keeping your palette when it already matches, and hands
+// the shell its shortcuts (Alt+S, Alt+0…9) so they work while the hub has the focus. It talks
 // only to the frameAncestors origins (the server fills the meta tag); empty, nothing is posted.
 const EMBED_ORIGINS = ($('meta[name="frame-ancestors"]')?.content || '').split(' ').filter((o) => /^https?:\/\//.test(o));
 if (window.parent !== window && new URLSearchParams(location.search).get('embed') === '1') {
   document.documentElement.classList.add('embed');
-  const tell = (msg) => { for (const o of EMBED_ORIGINS) window.parent.postMessage({ suite: 1, contract: 1, ...msg }, o); };
+  const tell = (msg) => { for (const o of EMBED_ORIGINS) window.parent.postMessage({ suite: 1, contract: 2, ...msg }, o); };
   const route = () => tell({ type: 'route', path: location.pathname + location.search + location.hash });
   for (const k of ['pushState', 'replaceState']) {
     const original = history[k].bind(history);
@@ -3495,6 +3496,12 @@ if (window.parent !== window && new URLSearchParams(location.search).get('embed'
     const light = ['paper', 'sepia'].includes(document.documentElement.dataset.theme);
     if (d.value === 'light' && !light) setTheme('paper');
     if (d.value === 'dark' && light) setTheme('obsidian');
+  });
+  window.addEventListener('keydown', (e) => {
+    const key = shellKey(e);
+    if (!key) return;
+    e.preventDefault();
+    tell({ type: 'key', key });
   });
   tell({ type: 'ready', app: 'hub' });
   route();

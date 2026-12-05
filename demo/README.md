@@ -1,10 +1,16 @@
-# Demo site
+<h1 align="center">🌐 Demo site</h1>
 
-<p>
+<p align="center">
+  <em>A read-only Project Hub over a fictional workspace, hosted on GitHub Pages.</em>
+</p>
+
+<p align="center">
   <a href="https://project-hub-demo.ai-automation-tools.dev"><img src="https://img.shields.io/badge/live-project--hub.ai--automation--tools.dev-5fd6a1?style=for-the-badge" alt="Live demo"></a>
   <img src="https://img.shields.io/badge/hosting-GitHub%20Pages-0078D4?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Pages">
   <img src="https://img.shields.io/badge/build-no%20dependencies-6B7280?style=for-the-badge" alt="No build dependencies">
 </p>
+
+---
 
 A hosted, read-only Project Hub over a **fictional** workspace, at
 **[project-hub-demo.ai-automation-tools.dev](https://project-hub-demo.ai-automation-tools.dev)**.

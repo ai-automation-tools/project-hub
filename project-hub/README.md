@@ -1,4 +1,14 @@
-# 🚀 Project Hub
+<h1 align="center">🚀 Project Hub</h1>
+
+<p align="center">
+  <em>The local navigation UI for your workspaces, shared documents and agent configuration.</em>
+</p>
+
+<p align="center">
+  <a href="../README.md"><img src="https://img.shields.io/badge/↩-repository_root-6B7280?style=for-the-badge" alt="Back to the repository root"></a>
+</p>
+
+---
 
 A local navigation UI for your project workspaces, shared documents, and user-scope agent configuration. Configure the roots on your machine using the [setup guide](../README.md#-setup).
 
@@ -340,7 +350,7 @@ title, favicon:
 }
 ```
 
-**Each project it mounts gets its own small config** under [`../projects/`](../Projects),
+**Each project it mounts gets its own small config** under [`../projects/`](../projects/),
 one subfolder per project:
 
 ```json

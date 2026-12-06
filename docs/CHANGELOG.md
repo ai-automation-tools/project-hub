@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Architecture diagram re-pinned.** The `index.html` citations for the document fetch and the live-update stream moved nine lines after the Suite shortcut hand-off; the other cited files changed without moving a cited line.
 - **Docs sweep: three READMEs get the section header, one broken link fixed.** `demo/README.md`, `project-hub/README.md` and `src/README.md` open with the centred emoji title, a tagline and a closing `---`; their titles keep their words. The "`../projects/`" link in `project-hub/README.md` pointed at `../Projects` and now resolves.
 - **No *target origin* warnings in the Suite console.** Framed, the hub sent each embed message to every `frameAncestors` origin, and the browser warned for each one that wasn't the parent. It now sends to the parent's own origin when the browser names it (`location.ancestorOrigins`, or the referrer in Firefox), and to every listed origin only when it doesn't (`shellTargets` in `navigation.mjs`).
 - **The Suite shell's shortcuts work inside the hub.** Framed with `?embed=1`, Alt+S and Alt+0…9 go to the shell as `{suite: 1, contract: 2, type: 'key', key}` instead of stopping at the frame, so the switcher's shortcuts work while the hub has the focus (embed contract v2). Not with Ctrl, Meta or Shift; Alt+arrows are still Back/Forward. Only to the `frameAncestors` origins, like the rest.

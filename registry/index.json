@@ -1,0 +1,36 @@
+{
+  "registryVersion": "1.0",
+  "templates": [
+    {
+      "id": "project-hub-watchdog",
+      "name": "Project Hub: Watchdog",
+      "description": "Checks every Project Hub in your clone answers /api/health, and restarts any that is down or reports itself unwell. It runs hub\\Watch-Hubs.ps1 -Restart -Quiet through run-watchdog-hidden.vbs, which starts PowerShell with no window: run straight from Task Scheduler, pwsh pops a console every 15 minutes. Restarts go through Start-Hub.ps1, which never stops a process that is not a hub. Each run appends a line to hub\\watchdog.log; the exit code is 0 when every hub was healthy and 1 when one needed a restart. Needs PowerShell 7 (pwsh) on PATH.",
+      "category": "monitoring",
+      "tags": [
+        "project-hub",
+        "watchdog",
+        "health",
+        "windows"
+      ],
+      "runtime": "vbscript",
+      "os": "windows",
+      "compatibleTargets": [
+        "windows"
+      ],
+      "path": "templates/project-hub-watchdog.json",
+      "sha256": "e2f2ea04f66b51ac37e8bc3e638a443b8de87a8654f54477825f1b0f95c78bff"
+    }
+  ],
+  "packs": [
+    {
+      "id": "project-hub",
+      "name": "Project Hub",
+      "description": "Keep your Project Hub servers running: a health check that restarts any hub that stops answering.",
+      "templateIds": [
+        "project-hub-watchdog"
+      ],
+      "path": "packs/project-hub.json",
+      "sha256": "3d819ae235972147bf37a87522d4f51e8bbfc16899b2b94f6d66ef9271c16f23"
+    }
+  ]
+}

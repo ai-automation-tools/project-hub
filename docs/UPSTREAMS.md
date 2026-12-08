@@ -67,6 +67,12 @@ missing section or a quiet empty list, not a crash, so it is easy to miss.
 | **Netscape bookmarks HTML** | Import and export use the `<!DOCTYPE NETSCAPE-Bookmark-file-1>` format every browser exports: nested `<DL>` lists of `<DT><H3>` folders and `<DT><A HREF>` links | `hub/favorites.mjs` (`parseBookmarksHtml()`, `toBookmarksHtml()`) | No spec: it is a de facto format. Export a file from Edge or Chrome and import it | — |
 | **Agent runtime folders** | `USER_RUNTIMES` lists, per runtime, the folders worth walking and where MCP servers and hooks are declared: Claude Code (`~/.claude` skills, agents, commands, output-styles, hooks, rules, routines; MCP in `~/.claude.json`; plugins in `plugins/installed_plugins.json`; hooks in `settings.json`), Codex (`~/.codex`; MCP and hooks in `config.toml`), Gemini CLI (`~/.gemini`; `settings.json`), `~/.agents/skills`, OpenCode (`~/.config/opencode`, singular `skill`/`command`/`agent`; `opencode.jsonc`), Antigravity (`~/.gemini/antigravity-cli` `builtin/skills`, `mcp_config.json`; hooks in `~/.gemini/config/hooks.json`). `SKILL.md` and agent files are read for their YAML frontmatter. A renamed folder or moved MCP key means that runtime's section goes empty | `hub/scan.mjs` (`USER_RUNTIMES`, the MCP and hooks readers), `hub/markdown.mjs` (frontmatter) | code.claude.com/docs (settings, skills, MCP, hooks); github.com/openai/codex (`docs/config.md`); github.com/google-gemini/gemini-cli (`docs/`); opencode.ai/docs; antigravity.google/docs | — |
 
+## File formats written for other tools
+
+| Upstream | What the code assumes | Code | Check at | Last checked |
+|:---|:---|:---|:---|:---|
+| **Cronsole Registry v1** | `registry/` is a Cronsole catalog: `index.json` (`registryVersion: "1.0"`, one entry per template with a `sha256` over the file's exact bytes, an optional `packs` array), `templates/<id>.json` and `packs/<id>.json` (`cronsoleCatalogVersion: "1.0"`). Templates use the `commandTemplate` shorthand with a quoted `{{placeholder}}`, and the runtime, OS, category and target vocabularies of Cronsole's Zod schema, which the builder's validator copies by hand. A new required field or a narrowed enum there makes Cronsole skip the template | `scripts/build-registry.mjs` (`validateTemplate()`, `validateIndex()`), `registry/` | Cronsole's `backend/src/catalog/schema.ts` and `docs/reports/templates/Registry_Schema_v1.md` (ai-automation-tools/cronsole) | 2026-12-08 (parsed by that schema) |
+
 ## Network calls the local hub makes
 
 A local hub otherwise talks only to `127.0.0.1`. These are the exceptions.

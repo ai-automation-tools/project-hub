@@ -17,6 +17,7 @@ import { md2html, sanitizeHtml, frontmatter, blurb, loadConfig, loadProjectConfi
 import { parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots, pushRecent,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, keyOf, removeBookmark, duplicateBookmark,
   resolveBookmarks, RECENT_MAX, absolutePath, vscodeFilePath, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings, shellKey, shellTargets } from './navigation.mjs';
+import { TEMPLATES, build, validateTemplate, validateIndex, staleFiles } from '../scripts/build-registry.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // P9-21: the server is three files; a source pin on scanner code reads them together.
@@ -1596,4 +1597,39 @@ test("shellKey: only the Suite shell's shortcuts, and only with Alt alone", () =
   assert.equal(k('Digit1', { altKey: true, shiftKey: true }), null);
   assert.equal(k('ArrowLeft'), null, 'Alt+arrows stay Back/Forward');
   assert.equal(k('Numpad1'), null);
+});
+
+// P9-67: registry/ is generated, and Cronsole trusts it by sha256 over exact bytes, so a
+// hand edit or a forgotten rebuild ships a template every consumer rejects.
+test('the Cronsole catalog in registry/ is current and validates', () => {
+  const files = build();
+  assert.deepEqual(staleFiles(files), { stale: [], orphans: [] }, 'run node scripts/build-registry.mjs');
+  assert.deepEqual(validateIndex(files), []);
+  const index = JSON.parse(files['index.json']);
+  assert.deepEqual(index.packs.map((p) => p.id), ['project-hub']);
+  assert.deepEqual(index.packs[0].templateIds, TEMPLATES.map((t) => t.id).sort(), 'every template is in the pack');
+  // The watchdog goes through the hidden wrapper, never pwsh straight from the task
+  // (hub/README.md, The watchdog: a console window every 15 minutes).
+  const dog = TEMPLATES.find((t) => t.id === 'project-hub-watchdog');
+  assert.equal(dog.trigger.cron, '*/15 * * * *');
+  assert.match(dog.commandTemplate, /^wscript\.exe "\{\{\w+\}\}"$/);
+  assert.match(fs.readFileSync(path.join(HERE, 'run-watchdog-hidden.vbs'), 'utf8'), /Watch-Hubs\.ps1.*-Restart -Quiet/);
+});
+
+test('the catalog builder refuses what Cronsole would reject', () => {
+  const good = TEMPLATES[0];
+  const errs = (patch) => validateTemplate({ ...good, ...patch });
+  assert.deepEqual(errs({}), []);
+  assert.match(errs({ commandTemplate: 'wscript.exe "{{other}}"' }).join(), /placeholders and parameters differ: other, watchdogScript/);
+  assert.match(errs({ trigger: { kind: 'schedule', cron: '*/15 * * *' } }).join(), /5-field/);
+  assert.match(errs({ id: 'watchdog' }).join(), /project-hub-/);
+  assert.match(errs({ compatibleTargets: ['windows', 'amiga'] }).join(), /compatibleTargets/);
+  assert.match(errs({ runtime: 'cobol' }).join(), /runtime/);
+  assert.throws(() => build([good, good]), /duplicate template ids/);
+
+  const files = build();
+  const tampered = { ...files, 'templates/project-hub-watchdog.json': files['templates/project-hub-watchdog.json'].replace('15', '16') };
+  assert.match(validateIndex(tampered).join(), /sha256 does not match templates\/project-hub-watchdog\.json/);
+  const { 'packs/project-hub.json': _, ...noPack } = files;
+  assert.match(validateIndex(noPack).join(), /pack project-hub: sha256 does not match/);
 });

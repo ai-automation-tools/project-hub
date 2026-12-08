@@ -24,6 +24,7 @@ it. Don't add a `CLAUDE.md` or another per-tool copy beside it.
 | `demo/` | Fixture workspace + `build-demo.mjs` → static capture published to project-hub-demo.ai-automation-tools.dev |
 | `skills/project-hub-scaffold/` | The scaffold skill, **canonical here** since 2026-11-27 (it's for *using* this tool from any repo). `agent-skills`' installer installs it to user scope from this folder; edit it here like any other code |
 | `docs/` | `ROADMAP.md` (P9 is the live work queue), `CHANGELOG.md`, user/engine docs |
+| `registry/` + `scripts/build-registry.mjs` | Cronsole catalog (Registry v1), pack `project-hub`: the `project-hub-watchdog` template. Generated: edit the builder's `TEMPLATES`, rerun it; `--check` (CI) fails on drift |
 | `docs/diagrams/` + `scripts/build-diagram.mjs` | Code-pinned Archify architecture diagram, embedded on the homepage (`project-hub-site`). Edit only the `.json`; rebuild with `node scripts/build-diagram.mjs --pin-head`, `--check` reports drift. Procedure: `docs/diagrams/README.md` |
 
 Deep reference: `hub/README.md` (engine, endpoints, config), `project-hub/README.md` (user manual),

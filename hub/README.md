@@ -363,6 +363,13 @@ It restarts through `Start-Hub.ps1`, so a process that merely happens to hold th
 still never killed. Verified by killing a hub outright: detected and back up in seven
 seconds, with the whole thing in the log.
 
+Using [Cronsole](https://cronsole.ai-automation-tools.dev/)? The same task is a template,
+`project-hub-watchdog` in the `project-hub` pack ([`registry/`](../registry/index.json),
+built by `scripts/build-registry.mjs`). Import `registry/packs/project-hub.json` into
+Cronsole's templates, give the template the path to `run-watchdog-hidden.vbs`, and it
+registers the 15-minute task with the hidden wrapper already in place. (The Cronsole
+gallery doesn't list the pack yet; publishing it is P9-68.)
+
 ```powershell
 .\Watch-Hubs.ps1                      # report only
 .\Watch-Hubs.ps1 -Restart             # what the scheduled task runs

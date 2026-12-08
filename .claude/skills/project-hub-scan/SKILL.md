@@ -29,7 +29,7 @@ In `walk()` inside `scanTree()`, in this order. A directory must pass all four:
 
 | Filter | Rejects | Where |
 |:---|:---|:---|
-| `SKIP_DIRS` | `node_modules`, `dist`, `.venv`, `target`, `vendor`, … | by exact name |
+| `SKIP_DIRS` | `node_modules`, `dist`, `.venv`, `site-packages`, `target`, `vendor`, … | by exact name |
 | `.`-prefix unless `DOT_OK` | every dot-dir except `.claude .codex .opencode .agents .antigravity .gemini .github .cursor` | by name |
 | `SECRET_DIRS` | `keys secrets .secrets credentials certs .ssh .gnupg` — **only inside a repo** (`ctx.repo`) | lowercased name |
 | `MOUNTED_ROOTS` | a directory that is already mounted as its own root, so a subtree is never indexed twice under two parents with the same ids | absolute path |

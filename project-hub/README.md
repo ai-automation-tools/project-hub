@@ -281,7 +281,8 @@ some unrelated folder doesn't throw away your scroll position or selection.
 | `~/.claude`, `~/.codex`, `~/.gemini`, `~/.agents`, `~/.config/opencode` | **CLI runtime, user scope** — grouped as **User CLIs**, see [User CLIs](#user-clis). |
 | Everything else | Folder, markdown doc, config file, or plain file. |
 
-Pruned so the scan stays fast: `node_modules`, `.venv`, `__pycache__`, `dist`,
+Pruned so the scan stays fast: `node_modules`, `.venv`, `site-packages` (a virtualenv by
+any name), `__pycache__`, `dist`,
 `build`, `.next`, `target`, `coverage`, and every dot-directory except the config
 dirs above. Depth caps at 7.
 

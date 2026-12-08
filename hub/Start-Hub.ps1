@@ -69,6 +69,16 @@ function Get-PortOwnerInfo {
         $kind = if ($norm -like "*$want*") { 'this' }
                 elseif ($norm -match '(?i)\bnode(\.exe)?\b.*/hub\.mjs\b') { 'other' }
                 else { 'foreign' }
+        # A hub launched from an elevated or sandboxed shell can hide its command line, and
+        # every folderOpen task after it then failed as "not a hub" (Dec 2026). Ask the
+        # port instead: a hub's /api/health reports its own PID.
+        if (-not $cmd) {
+            try {
+                $h = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/health" -TimeoutSec 5
+                if ($h.pid -eq $procId) { $kind = 'other'; $cmd = "(command line unavailable; /api/health answers as hub PID $procId, launched from an elevated or sandboxed shell)" }
+            }
+            catch { }
+        }
         [pscustomobject]@{
             Id          = $procId
             CommandLine = if ($cmd) { $cmd } else { '(command line unavailable)' }
@@ -110,7 +120,12 @@ try {
         }
         if ($Restart) {
             Write-Host "Stopping existing hub (PID $($owners.Id -join ', '))..." -ForegroundColor Yellow
-            $owners | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+            # Stop-Process can't touch an elevated hub from a normal shell; say so rather than
+            # waiting out the loop and dying on EADDRINUSE.
+            foreach ($o in $owners) {
+                try { Stop-Process -Id $o.Id -Force -ErrorAction Stop }
+                catch { throw "Could not stop hub PID $($o.Id) (elevated?): $($_.Exception.Message). Stop it from an admin shell." }
+            }
             # A fixed 2s sleep lost the race on a busy machine and the new hub died on EADDRINUSE.
             for ($i = 0; $i -lt 20 -and (Get-PortOwner -Port $Port); $i++) { Start-Sleep -Milliseconds 500 }
         }

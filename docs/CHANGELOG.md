@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Virtualenvs stay out of the tree.** The scan prunes `site-packages` too, so a Python virtualenv is skipped whatever its folder is called (`f5-venv/Lib/site-packages/...` came up in search before); `venv` and `.venv` were the only names it knew. Found by Houston's live test, whose built-in engine shares this list.
 - **HTML previews fill the main area.** In preview mode an `.html` document drops the reading column's width cap and its 72vh window: a compact header, then the sandboxed frame takes all the height left in the view. Source mode, Markdown and PDF keep the column layout.
 - **Architecture diagram re-pinned.** The `index.html` citations for the document fetch and the live-update stream moved nine lines after the Suite shortcut hand-off; the other cited files changed without moving a cited line.
 - **Docs sweep: three READMEs get the section header, one broken link fixed.** `demo/README.md`, `project-hub/README.md` and `src/README.md` open with the centred emoji title, a tagline and a closing `---`; their titles keep their words. The "`../projects/`" link in `project-hub/README.md` pointed at `../Projects` and now resolves.

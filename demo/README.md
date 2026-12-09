@@ -61,7 +61,7 @@ shows it doing something:
 
 | To see | Try |
 |:---|:---|
-| Root and type chips | Search `e`, then pick **PDF** (2), **Image** (3) or **HTML** (3), or a root |
+| Root and type chips | Search `e`, then pick **PDF** (2), **Image** (4) or **HTML** (3), or a root |
 | Typo fallback | Search `maintainance`, `dependancy` or `accesibility`: no exact match, one close one |
 | Changed this week | The Projects page: click the folded heading. The build ages the fixture a month, then brings eight files back into the week |
 | Routine pass/fail | **User CLIs → Claude Code → routines**: `docs-sweep` passed, `link-audit` failed. Its chips show the JSON and latest log |
@@ -69,6 +69,7 @@ shows it doing something:
 | Roadmap progress | `signal-api` (6/11) |
 | Tags | `signal-api/Docs/export-pipeline.md` and `rate-limits.md` |
 | Images in a document | `atlas-web/Docs/routing.md`, `studio-kit/Docs/tokens.md` |
+| A report in several formats | `signal-api/reports`: one card for the `.md`, `.html` and chart; the open file's header switches between them |
 
 The routine run logs are the only `.log` files the repo tracks; `.gitignore` makes an
 exception for them.
@@ -89,17 +90,15 @@ To look at the result before pushing, serve `demo/site` with any static server �
 
 ## Publishing
 
-`.github/workflows/demo.yml` runs the same command on every push to `main` that touches
-`hub/` or `demo/`, and deploys `demo/site` to GitHub Pages. The domain is set by
+`.github/workflows/demo.yml` runs the same command on every push to `main`, and deploys `demo/site` to GitHub Pages. The domain is set by
 `static/CNAME`; Pages must be set to **GitHub Actions** as its source in the repository
 settings for the workflow to have anywhere to publish.
 
 The published page carries `<meta name="build" content="<sha>">`, the commit it was built
 from: `GITHUB_SHA` in CI, `git rev-parse HEAD` locally. View the page source to see which
 commit is live; the org's surface-drift check compares it with `main`. A CI build with no
-commit to stamp fails; a local build without Git writes the page unstamped. Because the
-workflow skips pushes that don't touch `hub/` or `demo/`, the stamp falls behind `main`
-after a docs-only merge even though the page itself is unchanged.
+commit to stamp fails; a local build without Git writes the page unstamped. The workflow
+redeploys after docs-only merges too (since 2026-12-08), so the stamp is always `main`'s head.
 
 ## Changing the fixture
 

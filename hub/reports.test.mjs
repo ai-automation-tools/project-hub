@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { createReportHandler, REPORT_CSP } from './reports.mjs';
 import { kindOfFile, fileStamp, scanSignature } from './hub.mjs';
 import { routeHash, parseRoute, searchHash, parseSearch, documentTarget, markdownLink, includeInSearch,
-  SEARCH_TYPES, filterSearchPool, rankSearch, editDistance, isMenuKey, menuStep, sidebarKeyWidth } from './navigation.mjs';
+  SEARCH_TYPES, filterSearchPool, rankSearch, editDistance, isMenuKey, menuStep, sidebarKeyWidth,
+  reportGroups, formatLabel } from './navigation.mjs';
 import { launchNative } from './open-native.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -449,4 +450,36 @@ test('SVG keeps its sandbox everywhere except when the browser loads it as an im
     });
     assert.equal(asHtml.status, 302, 'HTML must still redirect to the signed route');
   } finally { server.close(); fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a report and its formats and charts group into one entry, named by shared basenames', () => {
+  const file = (name) => ({ id: 'Docs/' + name, name, kind: kindOfFile(name) });
+  const kids = ['q3.PDF', 'q3.html', 'Q3.md', 'q3-revenue.png', 'q3-costs.svg', 'q3-revenue.md',
+    'q3-revenue-detail.png', 'q3extra.png', 'notes.md', 'logo.png', 'logo.svg', 'q3.json', 'Q3'].map(file);
+  const groups = reportGroups(kids);
+  const names = (id) => groups.get('Docs/' + id)?.members.map((m) => m.name);
+
+  // Markdown first, then HTML, PDF and images; the extension's case doesn't matter.
+  assert.deepEqual(names('q3.html'), ['Q3.md', 'q3.html', 'q3.PDF', 'q3-costs.svg']);
+  assert.equal(groups.get('Docs/q3.PDF').primary.name, 'Q3.md');
+  // A chart joins the longest document basename it extends, not the shortest.
+  assert.deepEqual(names('q3-revenue.md'), ['q3-revenue.md', 'q3-revenue-detail.png', 'q3-revenue.png']);
+  // No separator, no document, a lone document, config and extensionless files: no group.
+  for (const lone of ['q3extra.png', 'logo.png', 'logo.svg', 'notes.md', 'q3.json', 'Q3']) {
+    assert.equal(groups.has('Docs/' + lone), false, lone);
+  }
+  assert.equal(reportGroups([file('a.png'), file('a.svg')]).size, 0);
+  assert.equal(reportGroups([]).size, 0);
+
+  // Buttons say the format; charts that would all say `png` say their names instead.
+  const q3 = groups.get('Docs/q3.html');
+  assert.deepEqual(q3.members.map((m) => formatLabel(m, q3)), ['md', 'html', 'pdf', 'svg']);
+  const rev = groups.get('Docs/q3-revenue.md');
+  assert.deepEqual(rev.members.map((m) => formatLabel(m, rev)), ['md', 'q3-revenue-detail.png', 'q3-revenue.png']);
+
+  // The page groups cards and offers the switch from both the reader and the image viewer.
+  const html = fs.readFileSync(fileURLToPath(new URL('./index.html', import.meta.url)), 'utf8');
+  assert.match(html, /const groups = reportGroups\(kids\)/);
+  assert.equal(html.match(/const formats = formatSwitch\(n\)/g)?.length, 2);
+  assert.match(html, /aria-label', 'Formats of this report'/);
 });

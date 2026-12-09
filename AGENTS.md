@@ -45,7 +45,7 @@ pwsh -NoProfile -File scripts/test-scaffold-skill.ps1  # after changing the scaf
 ```
 
 CI (`.github/workflows/test.yml`) runs `npm test` on Node 22.0, 24 and 26, plus the demo build
-with a >100-captured-responses check, and `scripts/test-scaffold-skill.ps1` (the scaffold skill's helper, on a fake checkout). `demo.yml` deploys the demo on push to `main` touching `hub/` or `demo/`.
+with a >100-captured-responses check, and `scripts/test-scaffold-skill.ps1` (the scaffold skill's helper, on a fake checkout). `demo.yml` deploys the demo on every push to `main`.
 
 ## Hard rules
 

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" width="520" height="190" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">
+  <title>signal-api p95 latency by route, October 2026</title>
+  <rect width="520" height="190" rx="10" fill="#0e1114"/>
+  <text x="20" y="28" fill="#6cb6ff" font-size="14">p95 latency, October 2026</text>
+  <line x1="150" y1="40" x2="150" y2="170" stroke="#3a424c"/>
+  <line x1="403" y1="40" x2="403" y2="170" stroke="#f47067" stroke-dasharray="4 3"/>
+  <text x="403" y="182" fill="#f47067" text-anchor="middle">250 ms budget</text>
+  <g fill="#79838f" text-anchor="end">
+    <text x="140" y="62">GET /signals</text>
+    <text x="140" y="92">GET /signals/:id</text>
+    <text x="140" y="122">POST /exports</text>
+    <text x="140" y="152">GET /exports/:id</text>
+  </g>
+  <g fill="#5fe3a1">
+    <rect x="150" y="50" width="123" height="16" rx="3"/>
+    <rect x="150" y="80" width="42" height="16" rx="3"/>
+    <rect x="150" y="110" width="292" height="16" rx="3" fill="#f47067"/>
+    <rect x="150" y="140" width="30" height="16" rx="3"/>
+  </g>
+</svg>

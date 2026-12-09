@@ -2,13 +2,12 @@ name: Demo site
 
 # Builds demo/site by running the real hub against the fixture workspace, then publishes
 # it to GitHub Pages at project-hub-demo.ai-automation-tools.dev.
+# Every push to main redeploys, not only those touching hub/ or demo/: the page's
+# <meta name="build"> stamp is main's head, which the org drift check reads as `current`
+# (decided 2026-12-08, docs/OPEN-QUESTIONS.md).
 on:
   push:
     branches: [main]
-    paths:
-      - 'hub/**'
-      - 'demo/**'
-      - '.github/workflows/demo.yml'
   workflow_dispatch:
 
 permissions:

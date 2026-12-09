@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **A Cronsole catalog for the watchdog.** `registry/` is a Cronsole Registry v1 catalog, pack `project-hub`, with one template: `project-hub-watchdog` runs `Watch-Hubs.ps1 -Restart -Quiet` every 15 minutes through `run-watchdog-hidden.vbs`, so Cronsole can register the task without the console-window trap. `scripts/build-registry.mjs` generates and validates it (no timestamps, so the hashes are stable); `--check` runs in CI and two tests pin it. *(roadmap: P9-67)*
 - **Virtualenvs stay out of the tree.** The scan prunes `site-packages` too, so a Python virtualenv is skipped whatever its folder is called (`f5-venv/Lib/site-packages/...` came up in search before); `venv` and `.venv` were the only names it knew. Found by Houston's live test, whose built-in engine shares this list.
 - **HTML previews fill the main area.** In preview mode an `.html` document drops the reading column's width cap and its 72vh window: a compact header, then the sandboxed frame takes all the height left in the view. Source mode, Markdown and PDF keep the column layout.
 - **Architecture diagram re-pinned.** The `index.html` citations for the document fetch and the live-update stream moved nine lines after the Suite shortcut hand-off; the other cited files changed without moving a cited line.

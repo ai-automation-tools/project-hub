@@ -54,6 +54,10 @@ jobs:
       # pinned commit; docs/diagrams/README.md says how to update it.
       - name: Diagram drift
         run: node scripts/build-diagram.mjs --hook --no-site | sed 's/^ISSUE:/::warning title=Diagram drift::ISSUE:/'
+      # The Cronsole catalog (P9-67) is generated: fails if registry/ no longer matches
+      # scripts/build-registry.mjs, or the built index doesn't validate.
+      - name: Cronsole catalog
+        run: node scripts/build-registry.mjs --check
       - run: node demo/build-demo.mjs
       # A capture that suddenly holds nothing is the failure this would otherwise miss:
       # the build is happy to write an empty site if the fixture stops being found.

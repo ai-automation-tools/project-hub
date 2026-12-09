@@ -1,6 +1,6 @@
 # Current engine features
 
-Reference snapshot: 2026-09-09, plus the 2026-11-06 additions at the end. The source checkout `hub/README.md` remains authoritative.
+Reference snapshot: 2026-09-09, plus the 2026-11-06 additions at the end. The docs site (https://project-hub.ai-automation-tools.dev/docs/) remains authoritative.
 
 ## Sidebar context menu
 
@@ -51,7 +51,7 @@ The September 8 work passed 52 tests plus 11 live HTTP checks and a browser veri
 
 ## Bookmarks and recents
 
-**How to use them: `../docs/BOOKMARKS.md` (see the source checkout docs/).** What follows is how they work.
+**How to use them: https://project-hub.ai-automation-tools.dev/docs/bookmarks.html.** What follows is how they work.
 
 The sidebar has five views, and `#activity`, a VS Code-style icon row above the header, picks one of them: **Explorer** (`#tree`), **Bookmarks** (pinned by hand), **Recent** (automatic, 20 items), **Favorites** (`#webmarks`; see [Favorites](#favorites)) and **Settings** (`#settings`; see [Settings](#settings)). `setSideView()` sets `#app[data-side]`, CSS shows only the matching host, and `renderPins()` builds only the list that is visible. The view persists in `hub.side` and defaults to the Explorer. Clicking the active icon calls `setRail(true)`, and in the rail the icons stack vertically and reopen the sidebar on their view. The Bookmarks icon carries a count badge (`#bm-count`).
 

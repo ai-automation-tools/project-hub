@@ -82,6 +82,10 @@ marks one only the owner can do.
 
 Nothing below blocks go-live.
 
+### 🛡️ Baseline audit fixes (2026-12-09)
+
+- [ ] P9-71 · **`/api/open` gets the loopback Host check.** It checks only `sameOrigin()` (`hub/hub.mjs`, the `/api/open` handler), while the other routes that act beyond reading also require `LOCAL_HOSTS`. With `allowedHosts` set and no access token, a peer on the tailnet can launch any file in a served root. Refuse a non-loopback Host with 403, as those routes do. Done when a test sends `/api/open` with an allowed non-loopback Host and gets 403, and the loopback case still launches. *(ECC baseline audit, 2026-12-09)*
+
 <a id="remaining"></a>
 
 ### 🗓️ P9: the weekly backlog

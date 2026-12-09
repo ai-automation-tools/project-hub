@@ -941,7 +941,8 @@ html.embed .themetog,html.embed .ex-head .glyph{display:none}
 import { routeHash, parseRoute, searchHash, parseSearch, SEARCH_TYPES, filterSearchPool, rankSearch, documentTarget, markdownLink, includeInSearch,
   BOOKMARKS_KEY, RECENT_KEY, parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings,
-  pushRecent, resolveBookmarks, keyOf, removeBookmark, duplicateBookmark, absolutePath, vscodeFilePath, isMenuKey, menuStep, sidebarKeyWidth, shellKey, shellTargets } from '/navigation.mjs';
+  pushRecent, resolveBookmarks, keyOf, removeBookmark, duplicateBookmark, absolutePath, vscodeFilePath, isMenuKey, menuStep, sidebarKeyWidth, shellKey, shellTargets,
+  reportGroups, formatLabel } from '/navigation.mjs';
 import { nodeAt, insertNode, removeNode, editNode, moveNode, folderList as favoriteFolders, countLinks, linksIn, mergeImport,
   parseBookmarksHtml, toBookmarksHtml } from '/favorites.mjs';
 // P9-04: content-search answers by query, dropped whenever a new scan arrives (reindex).
@@ -4428,8 +4429,14 @@ function viewFolder(page, n) {
     page.append(foldable(scope.title, sectionWith(scope.title, scope.where(topAncestorOf(n.id)?.name)), runtimeCards(clis)));
   }
 
+  // P9-13: a report's formats share one card, the primary's (Markdown first). The card
+  // says what else there is; the format buttons are on the opened document's header, so a
+  // card that is itself a button never holds buttons.
+  const groups = reportGroups(kids);
   const cards = el('div', 'cards');
   for (const c of (clis.length ? rest : kids)) {
+    const group = groups.get(c.id);
+    if (group && group.primary !== c) continue;
     const card = el('div', 'card');
     const hd = el('div', 'hd');
     const d = el('span', 'dot' + (ROUND.has(c.kind) ? ' round' : '')); d.style.background = tintOf(c);
@@ -4452,6 +4459,12 @@ function viewFolder(page, n) {
       const st = el('span', '', c.state || ''); st.style.color = c.dot || 'var(--dimmer)';
       ft.append(el('span', '', c.branch || ''), st);
       card.append(ft);
+    }
+    if (group) {
+      const ft = el('div', 'ft');
+      ft.append(el('span', '', group.members.map((m) => formatLabel(m, group)).join(' · ')));
+      card.append(ft);
+      card.title = group.members.map((m) => m.name).join('\n');
     }
     openNode(card, c.id);
     cards.append(card);
@@ -4746,6 +4759,8 @@ function viewFile(page, n) {
     p.onclick = () => window.print();
     actions.unshift(p);
   }
+  const formats = formatSwitch(n);
+  if (formats) actions.unshift(formats);
   headerBlock(page, {
     title: n.name, tags: [el('span', 'mono', fmtSize(n.size))], path: absOf(n.id), actions,
   });
@@ -4836,6 +4851,26 @@ function viewFile(page, n) {
   page.append(panel);
 }
 
+// P9-13: the report's other formats (`q3.md` / `q3.html` / `q3.pdf` / its charts) as one
+// button group in the header, the open one pressed. Null when the file is in no group.
+function formatSwitch(n) {
+  const parent = S.byId.get(S.parent.get(n.id) || '');
+  const group = reportGroups(parent?.children || []).get(n.id);
+  if (!group) return null;
+  const box = el('div', 'viewtoggle');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Formats of this report');
+  for (const m of group.members) {
+    const here = m.id === n.id;
+    const b = el('button', 'btn' + (here ? ' on' : ''), formatLabel(m, group));
+    b.setAttribute('aria-pressed', String(here));
+    b.title = here ? m.name : 'Open ' + m.name;
+    b.onclick = () => { if (!here) go(m.id); };
+    box.append(b);
+  }
+  return box;
+}
+
 // ── image browsing (P7-13) ─────────────────────────────────────────────────
 // Zoom is per-session and shared across images: flipping through a folder at 100% should
 // stay at 100%, not reset every time. `null` means fit, which is what it has always done.
@@ -4856,6 +4891,8 @@ function viewImage(page, n) {
   const actions = [];
   if (index > 0) { const b = el('button', 'btn', '‹ prev'); b.onclick = () => step(-1); actions.push(b); }
   if (index >= 0 && index < list.length - 1) { const b = el('button', 'btn', 'next ›'); b.onclick = () => step(1); actions.push(b); }
+  const formats = formatSwitch(n);
+  if (formats) actions.unshift(formats);
   actions.push(copyBtn(winPath(n.id)), codeBtn(n.id, 'open in VS Code'), openBtn(n.id, 'open'));
 
   const tags = [el('span', 'mono', fmtSize(n.size))];

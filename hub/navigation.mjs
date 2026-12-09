@@ -165,6 +165,60 @@ export function includeInSearch(node) {
   return node.kind !== 'file';
 }
 
+// ── related report files (P9-13) ───────────────────────────────────────────
+// A report often lands as `q3.md` + `q3.html` + `q3.pdf`, with its charts beside it as
+// `q3-revenue.png`. Those are one thing in several formats, so the folder's card view
+// shows one entry and the reader offers the others as format buttons. Inferred from names
+// only, within one folder: documents must share the exact basename (case-insensitive);
+// an image joins the longest document basename it equals or extends with `-`, `_`, `.`
+// or a space, which is how a chart is usually named. A group needs a document and at
+// least one other member, so a lone `q3.md` or two unrelated pictures never group.
+const FORMAT_RANK = { md: 0, html: 1, pdf: 2, image: 3 };
+const stemOf = (name) => {
+  const dot = name.lastIndexOf('.');
+  return (dot > 0 ? name.slice(0, dot) : name).toLowerCase();
+};
+
+/**
+ * Map each grouped child's id to its group `{ primary, members }`. `members` runs
+ * Markdown, HTML, PDF, then images, by name within a kind; `primary` is the first.
+ * Children that belong to no group are absent from the map.
+ */
+export function reportGroups(kids) {
+  const byStem = new Map();
+  for (const k of kids) {
+    if (k.kind !== 'md' && k.kind !== 'html' && k.kind !== 'pdf') continue;
+    const s = stemOf(k.name);
+    if (!byStem.has(s)) byStem.set(s, []);
+    byStem.get(s).push(k);
+  }
+  if (!byStem.size) return new Map();
+  // Longest first, so `q3-revenue.png` joins `q3-revenue.md` rather than `q3.md`.
+  const stems = [...byStem.keys()].sort((a, b) => b.length - a.length);
+  for (const k of kids) {
+    if (k.kind !== 'image') continue;
+    const s = stemOf(k.name);
+    const home = stems.find((d) => s === d || (s.startsWith(d) && /[-_. ]/.test(s[d.length])));
+    if (home) byStem.get(home).push(k);
+  }
+  const out = new Map();
+  for (const members of byStem.values()) {
+    if (members.length < 2) continue;
+    members.sort((a, b) => FORMAT_RANK[a.kind] - FORMAT_RANK[b.kind] || a.name.localeCompare(b.name));
+    const group = { primary: members[0], members };
+    for (const m of members) out.set(m.id, group);
+  }
+  return out;
+}
+
+/** The short label a format button shows: the file's extension, or the image's own name. */
+export function formatLabel(node, group) {
+  const ext = (node.name.match(/\.([^.]+)$/)?.[1] || node.kind).toLowerCase();
+  // A report with several charts can't label them all `png`; they show their names.
+  const twin = group.members.some((m) => m !== node && m.kind === node.kind);
+  return twin && node.kind === 'image' ? node.name : ext;
+}
+
 // ── keyboard context menus (P9-05) ─────────────────────────────────────────
 // The two keys a file explorer opens a row's menu with. Browsers also turn both into a
 // `contextmenu` event, but only on some platforms and with coordinates that point at

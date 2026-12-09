@@ -114,8 +114,8 @@ scanner that reads a user's. Rebuild to see it.
 
 ## 5. Publishing
 
-`.github/workflows/demo.yml` runs the same command on any push to `main` touching `hub/` or
-`demo/`, and deploys `demo/site` to Pages (`concurrency: pages`, a queued run supersedes an
+`.github/workflows/demo.yml` runs the same command on every push to `main` (so the build
+stamp is always `main`'s head), and deploys `demo/site` to Pages (`concurrency: pages`, a queued run supersedes an
 older one). The domain comes from `demo/static/CNAME`; **Pages must be set to "GitHub
 Actions" as its source** in repo settings or the workflow has nowhere to publish.
 `.nojekyll` is written because Jekyll would drop underscore-prefixed paths and add nothing.

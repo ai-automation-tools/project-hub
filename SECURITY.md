@@ -36,7 +36,7 @@ The hosted demo is static files with no server behind it, so it has no paths to 
 ## Not in scope
 
 - What someone with your user account can already do. The hub reads what you can read.
-- Exposing the hub to a network on purpose. [Remote access](docs/REMOTE-ACCESS.md) covers
+- Exposing the hub to a network on purpose. [Remote access](https://project-hub.ai-automation-tools.dev/docs/remote-access.html) covers
   the supported way, over Tailscale.
 - Personal references in early commits. They predate the public cleanup and are a known,
   accepted caveat; see [public release notes](docs/PUBLIC-RELEASE.md).

@@ -12,11 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="docs/README.md"><strong>Explore the docs »</strong></a>
+  <a href="https://project-hub.ai-automation-tools.dev/docs/"><strong>Explore the docs »</strong></a>
 </p>
 
 <p align="center">
   <a href="https://project-hub.ai-automation-tools.dev">Homepage</a> ·
+  <a href="https://project-hub.ai-automation-tools.dev/docs/">Docs</a> ·
   <a href="https://project-hub-demo.ai-automation-tools.dev">Live demo</a> ·
   <a href="#-screenshots">Screenshots</a> ·
   <a href="#-setup">Quick start</a> ·
@@ -25,7 +26,7 @@
 
 <p align="center">
   <a href="https://project-hub-demo.ai-automation-tools.dev"><img src="https://img.shields.io/badge/live-demo-5fd6a1?style=for-the-badge" alt="Live demo"></a>
-  <a href="project-hub/README.md"><img src="https://img.shields.io/badge/runs-locally-0078D4?style=for-the-badge" alt="Runs locally"></a>
+  <a href="https://project-hub.ai-automation-tools.dev/docs/setup.html"><img src="https://img.shields.io/badge/runs-locally-0078D4?style=for-the-badge" alt="Runs locally"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge" alt="MIT license"></a>
   <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/plan-roadmap-8B5CF6?style=for-the-badge" alt="Project roadmap"></a>
   <a href="https://github.com/ai-automation-tools"><img src="https://img.shields.io/badge/org-ai--automation--tools-0078D4?style=for-the-badge&logo=github&logoColor=white" alt="ai-automation-tools"></a>
@@ -91,7 +92,7 @@ Edit the copies before starting:
 - **Server config:** set `base` to your workspace base folder and `sharedRoots` to any shared document folders.
 - **Workspace config:** set `name` and `dir` for your workspace. Adjust or remove `repoScope` to choose which repos appear.
 
-Real configs stay out of Git. See the [config reference](hub/README.md#the-config) for details.
+Real configs stay out of Git. See [Configuration](https://project-hub.ai-automation-tools.dev/docs/configuration.html) for every key, and [Setup](https://project-hub.ai-automation-tools.dev/docs/setup.html) for the rest.
 
 ## 🚀 Run the hub
 
@@ -118,8 +119,9 @@ check that each workspace `dir` exists.
 
 | Location | Contents |
 |:---|:---|
-| [**⚙️ Hub**](hub/README.md) | Server, scanner, interface, and tests |
-| [**🚀 Project-Hub**](project-hub/README.md) | Launcher, configuration, and user manual |
+| [**📖 Docs site**](https://project-hub.ai-automation-tools.dev/docs/) | The user guide: setup, configuration, every page and setting, the API |
+| [**⚙️ Hub**](hub/) | Server, scanner, interface, and tests ([Contributing](https://project-hub.ai-automation-tools.dev/docs/contributing.html)) |
+| [**🚀 Project-Hub**](project-hub/) | Launcher and the server config |
 | [**📁 Projects**](projects/_example/hub.config.json.example) | Example workspace config |
 | [**📚 Docs**](docs/README.md) | Guides, roadmap, and design research |
 | [**🧭 Diagrams**](docs/diagrams/README.md) | The architecture shown on the [homepage](https://project-hub.ai-automation-tools.dev/#architecture), interactive and linked to the code, plus how it stays in step with it |
@@ -170,7 +172,7 @@ Part of the [**ai-automation-tools**](https://github.com/ai-automation-tools) or
 
 <p align="center">
   Built with Node.js and vanilla JavaScript · <a href="LICENSE">MIT license</a><br>
-  <a href="project-hub/README.md">User manual</a> ·
+  <a href="https://project-hub.ai-automation-tools.dev/docs/">Docs</a> ·
   <a href="skills/project-hub-scaffold/SKILL.md">Scaffold skill</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a>
 </p>

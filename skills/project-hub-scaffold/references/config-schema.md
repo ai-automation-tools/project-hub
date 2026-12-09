@@ -1,6 +1,6 @@
 # Configuration and architecture
 
-Updated against the shared engine on 2026-09-09. Consult `hub/README.md` and
+Updated against the shared engine on 2026-09-09. Consult the docs site's Configuration page (https://project-hub.ai-automation-tools.dev/docs/configuration.html) and
 `loadConfig()` / `loadProjectConfig()` when making schema changes.
 
 ## Layout

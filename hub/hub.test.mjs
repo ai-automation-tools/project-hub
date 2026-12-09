@@ -1609,7 +1609,7 @@ test('the Cronsole catalog in registry/ is current and validates', () => {
   assert.deepEqual(index.packs.map((p) => p.id), ['project-hub']);
   assert.deepEqual(index.packs[0].templateIds, TEMPLATES.map((t) => t.id).sort(), 'every template is in the pack');
   // The watchdog goes through the hidden wrapper, never pwsh straight from the task
-  // (hub/README.md, The watchdog: a console window every 15 minutes).
+  // (https://project-hub.ai-automation-tools.dev/docs/health.html, The scheduled task: a console window every 15 minutes).
   const dog = TEMPLATES.find((t) => t.id === 'project-hub-watchdog');
   assert.equal(dog.trigger.cron, '*/15 * * * *');
   assert.match(dog.commandTemplate, /^wscript\.exe "\{\{\w+\}\}"$/);

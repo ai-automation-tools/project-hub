@@ -154,4 +154,4 @@ but present in the **tree** is a `repoScope` problem, not a scanner problem.
 | Filter-chain order, kind vocabulary, endpoint table | [`references/scan-internals.md`](references/scan-internals.md) |
 | Views, themes, routes — the client side of a new `kind` | the `project-hub-client` skill |
 | The fixture and the capture that mirror these rules | the `project-hub-demo` skill |
-| Config keys as a user sees them | `hub/README.md`, `project-hub/README.md` |
+| Config keys as a user sees them | The docs site's `configuration.html` and `setup.html` (https://project-hub.ai-automation-tools.dev/docs/) |

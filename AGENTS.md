@@ -23,12 +23,12 @@ it. Don't add a `CLAUDE.md` or another per-tool copy beside it.
 | `projects/<Name>/hub.config.json` | One per mounted workspace. Only `projects/_example/` is tracked |
 | `demo/` | Fixture workspace + `build-demo.mjs` → static capture published to project-hub-demo.ai-automation-tools.dev |
 | `skills/project-hub-scaffold/` | The scaffold skill, **canonical here** since 2026-11-27 (it's for *using* this tool from any repo). `agent-skills`' installer installs it to user scope from this folder; edit it here like any other code |
-| `docs/` | `ROADMAP.md` (P9 is the live work queue), `CHANGELOG.md`, user/engine docs |
+| `docs/` | `ROADMAP.md` (P9 is the live work queue), `CHANGELOG.md`, design and release notes. The user guide is on the docs site, not here (see [Docs site](#docs-site)) |
 | `registry/` + `scripts/build-registry.mjs` | Cronsole catalog (Registry v1), pack `project-hub`: the `project-hub-watchdog` template. Generated: edit the builder's `TEMPLATES`, rerun it; `--check` (CI) fails on drift |
 | `docs/diagrams/` + `scripts/build-diagram.mjs` | Code-pinned Archify architecture diagram, embedded on the homepage (`project-hub-site`). Edit only the `.json`; rebuild with `node scripts/build-diagram.mjs --pin-head`, `--check` reports drift. Procedure: `docs/diagrams/README.md` |
 
-Deep reference: `hub/README.md` (engine, endpoints, config), `project-hub/README.md` (user manual),
-`demo/README.md` (demo build).
+Deep reference: the [docs site](https://project-hub.ai-automation-tools.dev/docs/) (setup, config,
+every page and setting, endpoints, how each feature works inside), `demo/README.md` (demo build).
 
 ## Commands
 
@@ -76,7 +76,51 @@ writes `local`, sends `server` through the same routes the Settings view uses, t
 - **A new server-side setting** needs three edits: read it in the `#settings-export` handler, shape it in `importSettings()`, and send it back in `importServerSettings()` through the setting's own validated route. Never add a route that writes the config wholesale.
 - **Import must stay safe to repeat** and must report what it could not apply (a folder the computer doesn't have) instead of failing the whole import.
 - **Changing the meaning of an existing key or field** means old files still import: keep reading the old shape, and bump `version` only when you can't.
-- Update the docs that list settings in the same change: `hub/README.md` (Settings), `project-hub/README.md` (Settings), the `project-hub-client` skill's key table (`.claude/skills/`, here), and the scaffold skill's `references/current-features.md`.
+- Update the docs that list settings in the same change: the docs site's `settings.html` (both its tables, see [Docs site](#docs-site)), the `project-hub-client` skill's key table (`.claude/skills/`, here), and the scaffold skill's `references/current-features.md`.
+
+## Docs site
+
+The user docs live at [project-hub.ai-automation-tools.dev/docs/](https://project-hub.ai-automation-tools.dev/docs/),
+in the `ai-automation-tools/project-hub-site` repo's `docs/` (cloned beside this one as `../project-hub-site`).
+This repo has no user guide any more (the user manual, the engine reference, Bookmarks and Remote
+access moved there on 2026-12-08), so a change a user can see is not finished until the page that
+describes it is true.
+
+**A change needs a docs update when it** adds a feature or changes how one behaves; fixes a bug the
+docs describe, work around or list as a known limit; adds, renames or removes a config key, setting,
+`localStorage` key, file location, command, launcher switch, keyboard shortcut, menu item or `/api`
+route; or changes what the security model allows (`resolveId()`, the Host check, the CSP, the access
+token). A refactor, a test or a change no user can notice needs none.
+
+| The change touches | Page in `project-hub-site/docs/` |
+|:---|:---|
+| Install, `Start-Hub.ps1` and its switches, `--scan`/`--port`, mounting a workspace or a folder, the config folder's files, VS Code | `setup.html` |
+| A key in the server config or a workspace config, `repoScope`, `maxDepth`, `sharedRoots`, `frameAncestors` | `configuration.html` |
+| `allowedHosts`, Tailscale, the access token | `remote-access.html` |
+| The Projects page, a project overview, repo and folder pages, the stat strip, cards or list, routes and links | `pages.html` |
+| A keyboard shortcut, the context menu, search (filters, chips, typo tolerance, inside documents, `tag:`) | `navigation.html` |
+| The reader tools, the metadata strip, PDFs, HTML previews, images, repo changes and diffs, roadmap progress, the link check | `reading.html` |
+| User and project CLIs, skills, commands, hooks, routines, MCP servers, inherited artifacts | `runtimes.html` |
+| Bookmarks, recents, groups, the activity bar | `bookmarks.html` |
+| Favorites, browser sync, favicons, hub tabs, the frame check | `favorites.html` |
+| A setting, its `localStorage` key, Settings → Backup | `settings.html` |
+| What the scan walks, prunes or indexes, the watcher, the status panel, the image-count guard | `scan.html` |
+| `/api/health`, `Watch-Hubs.ps1`, the scheduled task, the Cronsole template | `health.html` |
+| An `/api` route, what it refuses, the Host check and the CSP | `api.html` |
+| The engine's files, the tests and their count | `contributing.html` |
+
+**How:**
+
+1. Edit the page's HTML by hand in `../project-hub-site` on a branch named exactly as this repo's PR
+   branch. A scheduled run works in a worktree of the site, not its checkout (`roadmap/auto-<date>`):
+   the org PR sweep pairs the two PRs by branch name and merges the site PR first. A new `h2`/`h3`
+   needs an `id`, `tabindex="-1"` and an entry in the page's "On this page" list; a new page goes in
+   every page's sidebar and its neighbours' pagers (the site's `AGENTS.md` says how). Never re-run the
+   converter over the pages: they are the source now.
+2. Open the site PR, link it from this repo's PR and back, and merge it first: the docs describe `main`.
+3. Every PR here says **`Docs site:`** in its body: the site PR's link, or `no change` with the reason.
+   A scheduled run that can't reach `../project-hub-site` lists the pages and what to change under
+   that line instead, and leaves its item `- [ ]` with a note, so the docs update isn't lost.
 
 ## Skills & agents
 

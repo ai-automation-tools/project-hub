@@ -294,7 +294,10 @@ select.btn option{background:var(--panel);color:var(--fg)}
 /* HTML preview: the frame is the whole page, edge to edge under the top bar */
 .page.fill{max-width:none;height:100%;padding:0;gap:0}
 .page.fill>iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
-#docmode{display:contents}
+#docmode{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#docmode:empty{display:none}
+/* A phone's top bar has room for the way to the source view only; the actions are there. */
+@media (max-width:600px){#docmode>:not(.keep){display:none}}
 h1.t{margin:0;font-family:var(--sans);font-size:26px;font-weight:650;color:var(--fg-max);letter-spacing:-.025em;line-height:1.15}
 h2.sec{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
 .path{font-family:var(--mono);font-size:11.5px;color:var(--dimmer);word-break:break-all}
@@ -3327,15 +3330,19 @@ function renderCrumbs() {
     openNode(s, id);
     c.append(s);
   });
-  // A previewed HTML page has no header of its own (viewFile), so its report formats and
-  // its switch to the source view, where the title, path and actions are, ride in the top bar.
+  // A previewed HTML page has no header of its own (viewFile), so its report formats, its
+  // switch to the source view and the header's actions ride in the top bar instead.
   const n = S.byId.get(chain.at(-1));
   if (htmlPreviewing(n)) {
     const formats = formatSwitch(n);
-    const b = el('button', 'btn', '‹/› source');
-    b.title = 'View the source, path and actions';
-    b.onclick = () => { S.htmlMode = 'source'; renderView(); };
-    $('#docmode').append(...(formats ? [formats] : []), b);
+    const src = el('button', 'btn keep', '‹/› source');
+    src.title = 'View the source';
+    src.onclick = () => { S.htmlMode = 'source'; renderView(); };
+    const link = el('button', 'btn', 'copy link');
+    link.title = 'Copy Hub link';
+    link.onclick = () => copyLink(hubLink(n.id, S.heading), n.name);
+    $('#docmode').append(...(formats ? [formats] : []), src, bookmarkBtn(n.id), link,
+      copyBtn(winPath(n.id)), codeBtn(n.id, 'VS Code'), openBtn(n.id, 'open'));
   }
 }
 

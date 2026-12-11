@@ -81,6 +81,23 @@ test('workspace scan depth can include deep images without widening other roots'
   }
 });
 
+test('a folder lists the documents it can open on, README.md first, then README.html, then index.html', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-landing-'));
+  const write = (rel) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), '# x'); };
+  try {
+    for (const f of ['all/index.html', 'all/README.html', 'all/README.md', 'site/INDEX.HTML', 'docs/index.md', 'plain/notes.md']) write(f);
+    const { flat } = scanTree({ projects: [], sharedRoots: [{ name: 'Lib', dir: root.split(path.sep).join('/') }], userRuntimes: [] });
+    const names = (n) => (n.landing || []).map((id) => id.split('/').pop());
+    const node = (name) => flat.find((n) => n.name === name && n.kind === 'folder');
+    assert.deepEqual(names(node('all')), ['README.md', 'README.html', 'index.html']);
+    assert.ok(node('all').doc.endsWith('all/README.md'), 'the markdown stays the folder’s doc');
+    assert.deepEqual(names(node('site')), ['INDEX.HTML']);
+    assert.ok(node('site').docFirst && !node('site').doc, 'an HTML-only folder opens on its page and has no doc');
+    assert.deepEqual(names(node('docs')), ['index.md']);
+    assert.ok(!node('plain').docFirst && !node('plain').landing, 'a folder without one opens on its contents');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('scan settings writes are local-only and use discovered config paths', () => {
   const src = fs.readFileSync(path.join(HERE, 'hub.mjs'), 'utf8');
   const route = src.slice(src.indexOf("url.pathname === '/api/scan-settings'"), src.indexOf("url.pathname === '/api/roots'"));
@@ -900,7 +917,7 @@ test('the sidebar keeps bookmarks and recents wired, and stores paths only', () 
   // Only the two path lists are persisted; nothing writes document text to storage.
   const written = [...html.matchAll(/localStorage\.setItem\(([^,]+),/g)].map((m) => m[1].trim());
   for (const key of written) {
-    assert.ok(['BOOKMARKS_KEY', 'RECENT_KEY', "'hub.rail'", "'hub.theme'", "'hub.design'", "'hub.sbw'", "'hub.collapsed'", "'hub.folderview'", "'hub.reader'", "'hub.side'", "'hub.websrc'", "'hub.links'", "'hub.doctabs'", "'hub.favsource'", "'hub.zoom'", "'hub.bmgroups'", "'hub.rootorder'", "'hub.dots'", 'settingsKey'].includes(key),
+    assert.ok(['BOOKMARKS_KEY', 'RECENT_KEY', "'hub.rail'", "'hub.theme'", "'hub.design'", "'hub.sbw'", "'hub.collapsed'", "'hub.folderview'", "'hub.reader'", "'hub.side'", "'hub.websrc'", "'hub.links'", "'hub.doctabs'", "'hub.favsource'", "'hub.zoom'", "'hub.bmgroups'", "'hub.rootorder'", "'hub.dots'", "'hub.landing'", 'settingsKey'].includes(key),
       `unexpected localStorage key ${key}`);
   }
   // Settings → Backup has to carry every preference. A key the page writes is either

@@ -331,7 +331,7 @@ export const SETTINGS_FORMAT = 'project-hub-settings';
 // of localStorage already distrusts what it finds there.
 export const SETTINGS_KEYS = [BOOKMARKS_KEY, RECENT_KEY, 'hub.bmgroups', 'hub.rootorder', 'hub.theme', 'hub.zoom',
   'hub.rail', 'hub.sbw', 'hub.side', 'hub.collapsed', 'hub.folderview', 'hub.reader', 'hub.links', 'hub.doctabs',
-  'hub.favsource', 'hub.websrc', 'hub.dots'];
+  'hub.favsource', 'hub.websrc', 'hub.dots', 'hub.landing'];
 
 export function exportSettings(local, server = {}) {
   const kept = {};

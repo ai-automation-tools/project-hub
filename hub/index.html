@@ -291,11 +291,10 @@ select.btn{appearance:none;padding-right:11px}
 select.btn option{background:var(--panel);color:var(--fg)}
 #view{flex:1;overflow-y:auto}
 .page{padding:28px 28px 64px;max-width:1320px;margin-inline:auto;width:100%;display:flex;flex-direction:column;gap:22px}
-/* HTML preview: the page fills #view edge to edge and the frame takes every pixel left under a compact header */
-.page.fill{max-width:none;height:100%;padding:12px 16px 0;gap:10px}
-.page.fill h1.t{font-size:17px}
-.page.fill>.panel{flex:1;min-height:0;display:flex;flex-direction:column;border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0}
-.page.fill>.panel>iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
+/* HTML preview: the frame is the whole page, edge to edge under the top bar */
+.page.fill{max-width:none;height:100%;padding:0;gap:0}
+.page.fill>iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
+#docmode{display:contents}
 h1.t{margin:0;font-family:var(--sans);font-size:26px;font-weight:650;color:var(--fg-max);letter-spacing:-.025em;line-height:1.15}
 h2.sec{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
 .path{font-family:var(--mono);font-size:11.5px;color:var(--dimmer);word-break:break-all}
@@ -914,6 +913,7 @@ html.embed .themetog,html.embed .ex-head .glyph{display:none}
         <button class="btn navbtn" id="navfwd" title="Forward (Alt+→)" aria-label="Forward">›</button>
       </div>
       <div id="crumbs"></div>
+      <div id="docmode"></div>
       <div class="grow"></div>
       <div class="search">
         <span class="mono" style="font-size:11.5px;color:var(--dimmer)">⌕</span>
@@ -3315,6 +3315,7 @@ function defaultRootId() { return S.byId.has('@projects') ? '@projects' : S.data
 
 function renderCrumbs() {
   const c = $('#crumbs'); c.textContent = '';
+  $('#docmode').textContent = '';
   if (S.query) { c.append(el('span', '', 'search')); return; }
   const chain = [];
   for (let id = S.sel; id; id = S.parent.get(id)) chain.unshift(id);
@@ -3326,6 +3327,16 @@ function renderCrumbs() {
     openNode(s, id);
     c.append(s);
   });
+  // A previewed HTML page has no header of its own (viewFile), so its report formats and
+  // its switch to the source view, where the title, path and actions are, ride in the top bar.
+  const n = S.byId.get(chain.at(-1));
+  if (htmlPreviewing(n)) {
+    const formats = formatSwitch(n);
+    const b = el('button', 'btn', '‹/› source');
+    b.title = 'View the source, path and actions';
+    b.onclick = () => { S.htmlMode = 'source'; renderView(); };
+    $('#docmode').append(...(formats ? [formats] : []), b);
+  }
 }
 
 $('#rescan').onclick = () => load({ fresh: true, force: true });
@@ -4746,8 +4757,30 @@ function addCopyButtons(host) {
   }
 }
 
+function isHtmlFile(n) { return n.kind === 'html' || /\.html?$/i.test(n.name); }
+// .html used to only ever render as escaped source text (#31); the more useful default is
+// a live, sandboxed render. The choice lasts the session (not persisted), not per file.
+function htmlPreviewing(n) { return !!n && isHtmlFile(n) && (S.htmlMode || 'preview') === 'preview'; }
+
 function viewFile(page, n) {
-  const isHtml = n.kind === 'html' || /\.html?$/i.test(n.name);
+  const isHtml = isHtmlFile(n);
+  // A rendered HTML page gets all of #view: no title block, no panel header, only the top
+  // bar above it. Its way to the source view (and the actions) is the button
+  // renderCrumbs() puts in the top bar.
+  if (htmlPreviewing(n)) {
+    S.htmlMode = 'preview';
+    page.classList.add('fill');
+    const frame = el('iframe');
+    frame.src = '/api/preview?path=' + encodeURIComponent(n.id);
+    frame.title = n.name;
+    // No allow-same-origin: the framed page gets an opaque, unique origin with no access
+    // to this page's DOM, cookies, or storage, regardless of what the artifact's own
+    // script tries. allow-scripts/forms/modals/popups is what an interactive dashboard
+    // actually needs to function; top-level navigation stays blocked either way.
+    frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups');
+    page.append(frame); // sized by .page.fill
+    return;
+  }
   const isPdf = n.kind === 'pdf';
   const isMd = /\.md$/i.test(n.name);
   const printable = !isPdf && !(isHtml && S.htmlMode !== 'source');
@@ -4764,19 +4797,10 @@ function viewFile(page, n) {
   headerBlock(page, {
     title: n.name, tags: [el('span', 'mono', fmtSize(n.size))], path: absOf(n.id), actions,
   });
-  // A rendered HTML page gets the whole main area rather than a 72vh window inside the
-  // reading column; folding it away makes no sense there, so the panel is a plain div.
-  const fill = isHtml && (S.htmlMode || 'preview') === 'preview';
-  if (fill) page.classList.add('fill');
-  const panel = fill ? el('div', 'panel') : foldPanel('Document');
-  const ph = fill ? el('div', 'ph') : phRow();
+  const panel = foldPanel('Document');
+  const ph = phRow();
 
   if (isHtml) {
-    // .html used to only ever render as escaped source text (#31) — the more useful
-    // default is a live, sandboxed render, with source one click away for anyone who
-    // wants to read the markup instead. The choice is remembered for the rest of the
-    // session (not persisted) rather than per file, so it stays wherever you left it.
-    if (!S.htmlMode) S.htmlMode = 'preview';
     const tabs = el('div'); tabs.style.cssText = 'display:flex;gap:4px';
     const tab = (mode, label) => {
       const b = el('button', 'btn' + (S.htmlMode === mode ? ' solid' : ''), label);
@@ -4827,16 +4851,6 @@ function viewFile(page, n) {
     frame.src = '/api/raw?path=' + encodeURIComponent(n.id);
     frame.style.cssText = 'width:100%;height:72vh;border:none;display:block';
     panel.append(frame);
-  } else if (isHtml && S.htmlMode === 'preview') {
-    const frame = el('iframe');
-    frame.src = '/api/preview?path=' + encodeURIComponent(n.id);
-    frame.title = n.name;
-    // No allow-same-origin: the framed page gets an opaque, unique origin with no access
-    // to this page's DOM, cookies, or storage, regardless of what the artifact's own
-    // script tries. allow-scripts/forms/modals/popups is what an interactive dashboard
-    // actually needs to function; top-level navigation stays blocked either way.
-    frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups');
-    panel.append(frame); // sized by .page.fill
   } else {
     const source = isMd && S.mdMode === 'source';
     const outline = isMd && !source && reader.outline ? el('div', 'outline') : null;

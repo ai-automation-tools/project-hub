@@ -339,6 +339,9 @@ test('report HTTP delivery resolves assets, serves PDFs, and confines signed dir
   fs.writeFileSync(path.join(reportDir, 'data.json'), '{"value":1}');
   fs.writeFileSync(path.join(reportDir, 'report.pdf'), '%PDF-1.4\nfixture');
   fs.writeFileSync(path.join(root, 'outside.txt'), 'outside');
+  fs.mkdirSync(path.join(reportDir, 'sub'));
+  fs.writeFileSync(path.join(reportDir, 'sub/deep.html'), '<link rel="stylesheet" href="../app.js">');
+  fs.writeFileSync(path.join(reportDir, 'sub/far.html'), '<a href="../../../../../too-far">');
   const relative = (file) => path.relative(root, file).replaceAll('\\', '/');
   const resolve = (id) => {
     const file = path.resolve(root, id);
@@ -395,6 +398,13 @@ test('report HTTP delivery resolves assets, serves PDFs, and confines signed dir
     assert.equal(escaped.status, 403); await escaped.text();
     const head = await get(entry, { method: 'HEAD' });
     assert.equal(head.status, 200); assert.equal(await head.text(), '');
+    // A page that reaches up for shared assets gets a scope that far up, capped at the root.
+    const deep = new URL((await get('/api/preview?path=report/sub/deep.html', { redirect: 'manual' })).headers.get('location'), base);
+    assert.match(deep.pathname, /^\/api\/artifact\/[^/]+\/sub\/deep\.html$/);
+    const shared = await get(new URL('../app.js', deep));
+    assert.equal(shared.status, 200); await shared.text();
+    const far = (await get('/api/preview?path=report/sub/far.html', { redirect: 'manual' })).headers.get('location');
+    assert.match(far, /^\/api\/artifact\/[^/]+\/report\/sub\/far\.html$/, 'climbs no higher than the root');
     const wrongType = await get('/api/preview?path=report/report.pdf');
     assert.equal(wrongType.status, 415); await wrongType.text();
     // Windows junction creation does not require Developer Mode/admin privileges.
@@ -408,8 +418,8 @@ test('report HTTP delivery resolves assets, serves PDFs, and confines signed dir
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     // Only fixture files in this freshly created absolute temporary directory.
-    for (const file of ['report/page.html', 'report/app.js', 'report/data.json', 'report/report.pdf', 'report/charts/plot.svg', 'outside.txt']) fs.unlinkSync(path.join(root, file));
-    fs.rmdirSync(path.join(reportDir, 'charts')); fs.rmdirSync(reportDir); fs.rmdirSync(root);
+    for (const file of ['report/sub/deep.html', 'report/sub/far.html', 'report/page.html', 'report/app.js', 'report/data.json', 'report/report.pdf', 'report/charts/plot.svg', 'outside.txt']) fs.unlinkSync(path.join(root, file));
+    fs.rmdirSync(path.join(reportDir, 'sub')); fs.rmdirSync(path.join(reportDir, 'charts')); fs.rmdirSync(reportDir); fs.rmdirSync(root);
   }
 });
 

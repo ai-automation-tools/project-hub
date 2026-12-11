@@ -19,6 +19,19 @@ const within = (root, file) => {
   return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
 };
 
+// How many folders up an HTML page's static src/href/url() references climb, from its
+// first 1 MB. Script-built paths aren't seen; they keep the page-folder scope.
+const UP_REF = /(?:\b(?:src|href)\s*=\s*["']?|url\(\s*["']?)(?:\.\/)?((?:\.\.\/)+)/gi;
+export async function levelsUp(file) {
+  const handle = await fs.open(file, 'r');
+  try {
+    const { buffer, bytesRead } = await handle.read(Buffer.alloc(1 << 20), 0, 1 << 20, 0);
+    let max = 0;
+    for (const m of buffer.toString('utf8', 0, bytesRead).matchAll(UP_REF)) max = Math.max(max, m[1].length / 3);
+    return max;
+  } finally { await handle.close(); }
+}
+
 export function createReportHandler({ resolveId, toId, sameOrigin = () => true }) {
   // Signed directory capabilities expire at server restart. A framed script cannot
   // substitute a broader root to turn its assets endpoint into a general file API.
@@ -85,8 +98,20 @@ export function createReportHandler({ resolveId, toId, sameOrigin = () => true }
       const html = ext === '.html' || ext === '.htm';
       if (url.pathname === '/api/preview' && !html) { fail(res, 415, 'preview requires HTML'); return true; }
       if (!asset && html) {
-        const token = tokenFor(toId(path.dirname(file)));
-        res.writeHead(302, { location: '/api/artifact/' + token + '/' + encodeURIComponent(path.basename(file)) }).end();
+        // The signed scope is the page's folder, raised as far as the page's own
+        // `../` references reach (a generated site's `../_assets/site.css`), never above
+        // a mounted root. Without it `..` climbs out of the token segment and every shared
+        // asset answers 403, while the same page works opened from disk.
+        let dir = path.dirname(file);
+        const inner = [path.basename(file)];
+        for (let up = await levelsUp(file); up > 0; up--) {
+          const parent = path.dirname(dir);
+          if (parent === dir || !resolveId(toId(parent))) break;
+          inner.unshift(path.basename(dir));
+          dir = parent;
+        }
+        const token = tokenFor(toId(dir));
+        res.writeHead(302, { location: '/api/artifact/' + token + '/' + inner.map(encodeURIComponent).join('/') }).end();
         return true;
       }
       res.setHeader('content-type', TYPES[ext] || 'application/octet-stream');

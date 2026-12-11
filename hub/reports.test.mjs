@@ -477,9 +477,9 @@ test('a report and its formats and charts group into one entry, named by shared 
   const rev = groups.get('Docs/q3-revenue.md');
   assert.deepEqual(rev.members.map((m) => formatLabel(m, rev)), ['md', 'q3-revenue-detail.png', 'q3-revenue.png']);
 
-  // The page groups cards and offers the switch from both the reader and the image viewer.
+  // The page groups cards and offers the switch from the reader, the image viewer and the top bar (HTML preview).
   const html = fs.readFileSync(fileURLToPath(new URL('./index.html', import.meta.url)), 'utf8');
   assert.match(html, /const groups = reportGroups\(kids\)/);
-  assert.equal(html.match(/const formats = formatSwitch\(n\)/g)?.length, 2);
+  assert.equal(html.match(/const formats = formatSwitch\(n\)/g)?.length, 3);
   assert.match(html, /aria-label', 'Formats of this report'/);
 });

@@ -127,6 +127,7 @@ Per-viewer preferences are localStorage, never the scan payload:
 | `hub.bmgroups` | `{closed, empty}` bookmark-group names: which are folded, which were created empty |
 | `hub.doctabs` `hub.rootorder` | document tabs on/off, the dragged order of top-level Explorer folders |
 | `hub.dots` | `first` / `last`: dot-folders and dot-files sorted to the top of their group by `orderDots()` in `reindex()`, or left last as the scan sends them |
+| `hub.landing` | comma list of `md` `readme` `index`: which of a folder's `landing` files (`README.md`/`index.md`, `README.html`, `index.html`) `landingDoc()` opens it on; unset = all |
 
 **A new key goes in `SETTINGS_KEYS` in `navigation.mjs`.** Settings → Backup exports and
 imports every key in that list as one `project-hub-settings.json` (`exportSettings()` /

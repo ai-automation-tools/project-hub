@@ -370,6 +370,10 @@ const CONFIG_DIRS = new Set(['.claude', '.codex', '.opencode', '.agents', '.anti
 const BUCKETS = { skills: 'skill', commands: 'command', agents: 'agent', hooks: 'hook', 'sub-agents': 'agent',
   skill: 'skill', command: 'command', agent: 'agent', prompts: 'command', 'output-styles': 'style' };
 const DOC_NAMES = /^(README|CLAUDE|AGENTS|SKILL|GEMINI|CONTRIBUTING|INDEX)\.md$/i;
+// What a folder can open on instead of its contents, best first. The scan lists every one
+// present as `landing`; Settings -> Folders in the page decides which of them it uses.
+const LANDING_FILES = [/^readme\.md$/i, /^index\.md$/i, /^readme\.html?$/i, /^index\.html?$/i];
+const landingFiles = (names) => LANDING_FILES.map((re) => names.find((n) => re.test(n))).filter(Boolean);
 // What counts as a document once we are inside a repo. Repos are walked for their
 // docs and deliverables, not their source: keeping all 100k+ source files across every
 // mounted project would multiply the payload for nodes the search index discards
@@ -813,8 +817,10 @@ export function scanTree({ projects = PROJECTS, sharedRoots = SHARED_ROOTS, user
             const d = describe(path.join(full, readme), e.name).desc;
             if (d) node.desc = d;
             node.doc = rel(path.join(full, readme));
-            node.docFirst = true;   // a draft renders through viewFolder, so the same rule applies
           }
+          // A draft renders through viewFolder, so the same landing rule applies.
+          const landing = landingFiles(childNames);
+          if (landing.length) { node.docFirst = true; node.landing = landing.map((f) => rel(path.join(full, f))); }
           node.children = depth < (ctx.maxDepth ?? CONFIG_DEFAULTS.maxDepth) ? walk(full, depth + 1, {
             ...ctx, section: null, bucket: null, repo: id,
           }) : [];
@@ -843,16 +849,20 @@ export function scanTree({ projects = PROJECTS, sharedRoots = SHARED_ROOTS, user
         if (CONFIG_DIRS.has(e.name)) nextCtx.inConfig = true;
 
         const node = leaf(id, e.name, kind, full, '');
-        const idx = ['README.md', 'index.md', 'INDEX.md'].find((f) => childNames.includes(f));
+        const landing = landingFiles(childNames);
+        const idx = landing.find((f) => /\.md$/i.test(f));
         if (idx) {
           const info = describe(path.join(full, idx), e.name);
           if (info.desc) node.desc = info.desc;
           node.doc = rel(path.join(full, idx));
-          // Same rule the shared roots use: a folder that documents itself opens on that
-          // document rather than on a grid of its own children. `cli` is excluded -- it has
-          // a purpose-built page, not a fallback one -- and repos set their doc in the
-          // branch above, where the README already renders beside the git box.
-          if (kind !== 'cli') node.docFirst = true;
+        }
+        // Same rule the shared roots use: a folder that documents itself opens on that
+        // document (or its README.html / index.html page) rather than on a grid of its own
+        // children. `cli` is excluded -- it has a purpose-built page, not a fallback one --
+        // and repos set their doc in the branch above, where the README renders beside the git box.
+        if (landing.length && kind !== 'cli') {
+          node.docFirst = true;
+          node.landing = landing.map((f) => rel(path.join(full, f)));
         }
         node.children = depth < (ctx.maxDepth ?? CONFIG_DEFAULTS.maxDepth) ? walk(full, depth + 1, nextCtx) : [];
         if (node.children.more) node.more = node.children.more;
@@ -913,10 +923,15 @@ export function scanTree({ projects = PROJECTS, sharedRoots = SHARED_ROOTS, user
     if (fs.existsSync(readme)) {
       node.desc = describe(readme, r.name).desc;
       node.doc = rel(readme);
-      // A shared root is reference material, not a workspace: its README is the point,
-      // so the client opens on it rather than on a stats overview or a card grid. Project
-      // roots deliberately keep their overview -- that page is why you click a project.
-      if (shared) node.docFirst = true;
+    }
+    // A shared root is reference material, not a workspace: its README is the point,
+    // so the client opens on it rather than on a stats overview or a card grid. Project
+    // roots deliberately keep their overview -- that page is why you click a project.
+    if (shared) {
+      let names = [];
+      try { names = fs.readdirSync(r.dir); } catch {}
+      const landing = landingFiles(names);
+      if (landing.length) { node.docFirst = true; node.landing = landing.map((f) => rel(path.join(r.dir, f))); }
     }
     node.root = r.dir;
     flat.push(node);

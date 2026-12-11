@@ -842,6 +842,13 @@ html.embed .themetog,html.embed .ex-head .glyph{display:none}
         <p class="sethelp">On: <code>.claude</code>, <code>.github</code> and dot-files sort to the top of their folder, as in Windows Explorer. Off: they come after the other folders and files.</p>
       </section>
       <section class="set">
+        <h3>Folders</h3>
+        <label class="setrow"><span>Open folders on their README.md</span><input type="checkbox" class="switch" id="set-land-md" role="switch"></label>
+        <label class="setrow"><span>Open folders on their README.html</span><input type="checkbox" class="switch" id="set-land-readme" role="switch"></label>
+        <label class="setrow"><span>Open folders on their index.html</span><input type="checkbox" class="switch" id="set-land-index" role="switch"></label>
+        <p class="sethelp">A folder that has one of these opens on it instead of its contents, the first that is on in this order (README.md also covers index.md). Turn them all off to always see the folder&rsquo;s contents.</p>
+      </section>
+      <section class="set">
         <h3>Tabs</h3>
         <label class="setrow"><span>Open documents in multiple tabs</span><input type="checkbox" class="switch" id="set-doctabs" role="switch"></label>
         <p class="sethelp">On: right-click a file, bookmark or tab to open it in a new tab. Off: the hub shows one document at a time.</p>
@@ -1702,8 +1709,14 @@ function setSideView(view) {
 // tab by default, and favorites start as the hub's own list; syncing with a browser
 // profile is something a person turns on.
 // Document tabs are the exception: on unless turned off.
+// Folder landing pages: which of a folder's own documents (scan.mjs `landing`) it opens on,
+// as a comma list of LANDING_TYPES keys. Unset means all of them.
+const LANDING_TYPES = { md: /\.md$/i, readme: /^readme\.html?$/i, index: /^index\.html?$/i };
 const prefs = { hubTabs: false, favSync: false, docTabs: true };
+prefs.landing = new Set(Object.keys(LANDING_TYPES));
 try {
+  const land = localStorage.getItem('hub.landing');
+  if (land !== null) prefs.landing = new Set(land.split(',').filter((t) => t in LANDING_TYPES));
   prefs.docTabs = localStorage.getItem('hub.doctabs') !== 'off';
   prefs.hubTabs = localStorage.getItem('hub.links') === 'hub';
   prefs.favSync = localStorage.getItem('hub.favsource') === 'sync';
@@ -1711,6 +1724,7 @@ try {
 
 function renderSettings() {
   $('#set-doctabs').checked = prefs.docTabs;
+  for (const t in LANDING_TYPES) $('#set-land-' + t).checked = prefs.landing.has(t);
   $('#set-links').checked = prefs.hubTabs;
   $('#set-favsync').checked = prefs.favSync;
   $('#set-dots').checked = dotsFirst;
@@ -1792,6 +1806,12 @@ $('#set-doctabs').onchange = (e) => {
   tabs.lastDoc = null;
   renderTabs();
 };
+for (const t in LANDING_TYPES) {
+  $('#set-land-' + t).onchange = (e) => {
+    prefs.landing[e.target.checked ? 'add' : 'delete'](t);
+    try { localStorage.setItem('hub.landing', [...prefs.landing].join(',')); } catch {}
+  };
+}
 $('#set-links').onchange = (e) => {
   prefs.hubTabs = e.target.checked;
   try { localStorage.setItem('hub.links', prefs.hubTabs ? 'hub' : 'browser'); } catch {}
@@ -2624,7 +2644,7 @@ async function activateTab(id, restore = true) {
  * another tab makes it stale, and the tab redraws through go() instead.
  */
 const pageKey = (doc) => JSON.stringify([S.sig, S.mdMode, S.htmlMode, reader.outline, reader.width, reader.scale,
-  S.docOff.has(doc), isBookmarked(pins.bookmarks, doc)]);
+  S.docOff.has(doc), [...prefs.landing].join(), isBookmarked(pins.bookmarks, doc)]);
 
 /** go() for a tab whose page is kept: the same selection, tree and address-bar state, minus the redraw. */
 function showTabPage(ctx, node) {
@@ -3344,6 +3364,15 @@ function renderCrumbs() {
     $('#docmode').append(...(formats ? [formats] : []), src, bookmarkBtn(n.id), link,
       copyBtn(winPath(n.id)), codeBtn(n.id, 'VS Code'), openBtn(n.id, 'open'));
   }
+  // The same for a folder that opens on its README.html or index.html (viewDocFirst).
+  const land = n && !S.docOff.has(n.id) && landingDoc(n);
+  if (land && /\.html?$/i.test(land)) {
+    const page = el('button', 'btn', '↗ page');
+    page.title = 'Open ' + land.split('/').pop() + ' on its own';
+    page.onclick = () => go(land);
+    $('#docmode').append(contentsBtn(n), page, bookmarkBtn(n.id), copyBtn(winPath(n.id)),
+      codeBtn(n.id, 'VS Code'), openBtn(n.id, 'open folder'));
+  }
 }
 
 $('#rescan').onclick = () => load({ fresh: true, force: true });
@@ -3622,7 +3651,8 @@ function renderPage() {
   // ordinary folder with one. Project roots and CLI runtimes never carry the flag -- their
   // own pages are the reason to click them -- and a node with no README falls straight
   // through to whatever view its kind already had.
-  if (n.docFirst && n.doc && !S.docOff.has(n.id)) return viewDocFirst(page, n);
+  const land = !S.docOff.has(n.id) && landingDoc(n);
+  if (land) return viewDocFirst(page, n, land);
   if (n.kind === 'root') return viewOverview(page, n);
   if (n.kind === 'cli') return viewCli(page, n);
   if (n.kind === 'repo') return viewRepo(page, n);
@@ -4384,28 +4414,53 @@ function folderList(page, n, kids) {
  * per-session (S.docOff) rather than persisted: the README is the intended default every
  * time the hub is opened fresh.
  */
-function viewDocFirst(page, n) {
-  const back = el('button', 'btn', n.kind === 'root' ? '\u229e overview' : '\u229e folder');
-  back.title = 'Show this folder\u2019s contents instead of its README';
-  back.onclick = () => { S.docOff.add(n.id); renderView(); };
+function viewDocFirst(page, n, doc) {
+  // An HTML landing page gets all of #view, as a previewed HTML file does; the way back to
+  // the folder rides in the top bar (renderCrumbs).
+  if (/\.html?$/i.test(doc)) {
+    page.classList.add('fill');
+    page.append(previewFrame(doc, n.name));
+    return;
+  }
   headerBlock(page, {
     title: n.name, path: absOf(n.id), lede: n.desc || '',
-    actions: [back, linkCheckBtn(n.id), copyBtn(winPath(n.id)), codeBtn(n.id), openBtn(n.id, 'open folder')],
+    actions: [contentsBtn(n), linkCheckBtn(n.id), copyBtn(winPath(n.id)), codeBtn(n.id), openBtn(n.id, 'open folder')],
   });
   const panel = foldPanel('Document');
   const ph = phRow();
-  ph.append(el('span', '', n.doc.split('/').pop()), el('em', '', 'rendered'));
+  ph.append(el('span', '', doc.split('/').pop()), el('em', '', 'rendered'));
   panel.append(ph);
   const body = el('div', 'md'); body.textContent = 'loading\u2026';
   panel.append(body);
-  loadDoc(n.doc, body);
+  loadDoc(doc, body);
   page.append(panel);
+}
+
+/**
+ * The document a folder opens on: the first of the scan's `landing` files whose type is on
+ * in Settings -> Folders, or null. A scan from before `landing` existed falls back to n.doc.
+ */
+function landingDoc(n) {
+  if (!n?.docFirst) return null;
+  return (n.landing || [n.doc].filter(Boolean)).find((id) => {
+    const name = id.split('/').pop();
+    return Object.entries(LANDING_TYPES).some(([t, re]) => prefs.landing.has(t) && re.test(name));
+  }) || null;
+}
+
+/** Leaves viewDocFirst for the view the node would otherwise have got. */
+function contentsBtn(n) {
+  const b = el('button', 'btn', n.kind === 'root' ? '\u229e overview' : '\u229e folder');
+  b.title = 'Show this folder\u2019s contents instead of its landing page';
+  b.onclick = () => { S.docOff.add(n.id); renderView(); };
+  return b;
 }
 
 /** The return trip out of a switched-off viewDocFirst, or null for every other node. */
 function readmeBtn(n) {
-  if (!(n.docFirst && n.doc && S.docOff.has(n.id))) return null;
-  const b = el('button', 'btn', '\u2630 readme');
+  const doc = S.docOff.has(n.id) && landingDoc(n);
+  if (!doc) return null;
+  const b = el('button', 'btn', /\.html?$/i.test(doc) ? '\u2630 page' : '\u2630 readme');
   b.onclick = () => { S.docOff.delete(n.id); renderView(); };
   return b;
 }
@@ -4769,6 +4824,18 @@ function isHtmlFile(n) { return n.kind === 'html' || /\.html?$/i.test(n.name); }
 // a live, sandboxed render. The choice lasts the session (not persisted), not per file.
 function htmlPreviewing(n) { return !!n && isHtmlFile(n) && (S.htmlMode || 'preview') === 'preview'; }
 
+function previewFrame(id, title) {
+  const frame = el('iframe');
+  frame.src = '/api/preview?path=' + encodeURIComponent(id);
+  frame.title = title;
+  // No allow-same-origin: the framed page gets an opaque, unique origin with no access
+  // to this page's DOM, cookies, or storage, regardless of what the artifact's own
+  // script tries. allow-scripts/forms/modals/popups is what an interactive dashboard
+  // actually needs to function; top-level navigation stays blocked either way.
+  frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups');
+  return frame;
+}
+
 function viewFile(page, n) {
   const isHtml = isHtmlFile(n);
   // A rendered HTML page gets all of #view: no title block, no panel header, only the top
@@ -4777,15 +4844,7 @@ function viewFile(page, n) {
   if (htmlPreviewing(n)) {
     S.htmlMode = 'preview';
     page.classList.add('fill');
-    const frame = el('iframe');
-    frame.src = '/api/preview?path=' + encodeURIComponent(n.id);
-    frame.title = n.name;
-    // No allow-same-origin: the framed page gets an opaque, unique origin with no access
-    // to this page's DOM, cookies, or storage, regardless of what the artifact's own
-    // script tries. allow-scripts/forms/modals/popups is what an interactive dashboard
-    // actually needs to function; top-level navigation stays blocked either way.
-    frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups');
-    page.append(frame); // sized by .page.fill
+    page.append(previewFrame(n.id, n.name)); // sized by .page.fill
     return;
   }
   const isPdf = n.kind === 'pdf';

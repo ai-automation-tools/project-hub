@@ -10,7 +10,7 @@
       "url": "https://github.com/ai-automation-tools/project-hub.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "bcf531274bb3e77e3e0356a413326777a1c269e2"
+      "revision": "8f0e97e365b35ba8f73f7e45192a4faf4c4eae47"
     }
   },
   "components": [
@@ -46,20 +46,20 @@
       "sources": [
         {
           "path": "hub/index.html",
-          "line": 1241,
-          "end_line": 1249,
+          "line": 1257,
+          "end_line": 1265,
           "label": "load the tree from /api/scan"
         },
         {
           "path": "hub/index.html",
-          "line": 4913,
-          "end_line": 4918,
+          "line": 5038,
+          "end_line": 5043,
           "label": "open a document via /api/file"
         },
         {
           "path": "hub/index.html",
-          "line": 5172,
-          "end_line": 5182,
+          "line": 5297,
+          "end_line": 5307,
           "label": "EventSource on /api/events"
         }
       ]
@@ -115,8 +115,8 @@
       "sources": [
         {
           "path": "hub/scan.mjs",
-          "line": 1476,
-          "end_line": 1499,
+          "line": 1491,
+          "end_line": 1514,
           "label": "scanPayload: serialize and gzip"
         },
         {
@@ -149,20 +149,20 @@
       "sources": [
         {
           "path": "hub/scan.mjs",
-          "line": 715,
-          "end_line": 734,
+          "line": 719,
+          "end_line": 738,
           "label": "scanTree walk"
         },
         {
           "path": "hub/scan.mjs",
-          "line": 1364,
-          "end_line": 1375,
+          "line": 1379,
+          "end_line": 1390,
           "label": "scan: walk, then git per repo"
         },
         {
           "path": "hub/scan.mjs",
-          "line": 1205,
-          "end_line": 1238,
+          "line": 1220,
+          "end_line": 1253,
           "label": "git state kept until its files or tree change"
         }
       ]
@@ -183,8 +183,8 @@
       "sources": [
         {
           "path": "hub/scan.mjs",
-          "line": 441,
-          "end_line": 471,
+          "line": 445,
+          "end_line": 475,
           "label": "deny list, and .real() judges link targets"
         },
         {

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "739d501f-a2b3-4199-a977-0155f8306f3c",
+  "receiptId": "091bbe6c-3e30-4ee5-8220-8d6af162e3be",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "docs/diagrams/hub-architecture.json",
   "output": "docs/diagrams/hub-architecture.html",
   "specification": {
-    "sha256": "f7232e129cdfe80c5c7d978650666d10d66d7db5cdac85946fb21c56d67161a2",
+    "sha256": "28e9d3e643317aad173ae8a82d0884082c0bbd6099a0189785be0a1f4d5d8d9f",
     "bytes": 12524
   },
   "artifact": {
-    "sha256": "64c0a7013ab46bef63da105c48aea87b14d802652e229a28104e2c5c5fed0528",
+    "sha256": "b9c2bc52ea0ddeffc53de3ce59e22980c5ae5f5c70bb547ac034252cb1a2ba70",
     "bytes": 845444
   }
 }

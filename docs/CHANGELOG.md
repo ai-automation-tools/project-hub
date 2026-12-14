@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Roadmap sweep: "Where we are" refreshed.** The note was dated 2026-11-28; it now lists what shipped since (P9-13, P9-64, P9-65, P9-67, the docs-site move) and what is open (P9-71, P9-72, the owner items). No item changed state.
 - **Architecture diagram re-pinned to current main.** Weekly check: `hub/index.html` and `hub/scan.mjs` grew (folder landing pages, a new Settings option) and `demo.yml` now redeploys on every push to `main`; the eight cited line ranges moved and are updated, and no label, connection or card became untrue.
 - **Roadmap refresh: P9-72 added, a watchdog launcher that doesn't need VBScript.** The watchdog's task starts through `wscript.exe`, and Windows stops enabling VBScript by default around 2027, which would stop the watchdog with no error. It goes at the top of P9 because 2027 is three weeks off and the fix for `pwsh -WindowStyle Hidden` hasn't shipped.
 - **HTML pages that load `../` assets render in the preview.** The signed artifact scope was the page's own folder, so a generated site's `../_assets/site.css` resolved out of the token and answered 403: the page showed unstyled, though it worked opened from disk. `/api/preview` now raises the scope as far as the page's static `../` references reach (`levelsUp()` in `reports.mjs`), never above a mounted root; the deny list still applies per file.

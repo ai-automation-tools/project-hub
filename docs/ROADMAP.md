@@ -28,8 +28,12 @@ Markers: `- [ ]` open, `- [-]` claimed by a run in progress, `- [x]` done, `- [!
 marks one only the owner can do.
 
 > [!NOTE]
-> **Where we are, 2026-11-28.** P9-64 (the Node 22 floor, PR #101) merged and P9-69 and P9-70
-> joined the queue; the paragraph below is the 2026-11-06 state. Phases 0 to 4 shipped 2026-08-31, followed by two audits (P5,
+> **Where we are, 2026-12-12.** Every release gate is closed and the demo is live. Since
+> 2026-11-28 the Node 22 floor (P9-64), `docs/UPSTREAMS.md` (P9-65), the watchdog's Cronsole
+> template (P9-67), related report files (P9-13) and the move of the user docs onto the docs
+> site shipped. Open now: P9-71 (the `/api/open` Host check, first in the queue), P9-72 (a
+> watchdog launcher without VBScript), and the older P9 backlog; P9-49, P9-66 and P9-68 wait
+> on the owner. The paragraph below is the 2026-11-06 state. Phases 0 to 4 shipped 2026-08-31, followed by two audits (P5,
 > P7), the merge into one process (P6) and the Links root (P8). Since 2026-09-22 the weekly
 > routine has worked the P9 backlog, the live work queue below the release line. Every release
 > gate is closed: the last, `SECURITY.md` and a full-history secret scan, finished 2026-10-27

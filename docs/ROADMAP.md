@@ -31,8 +31,8 @@ marks one only the owner can do.
 > **Where we are, 2026-12-12.** Every release gate is closed and the demo is live. Since
 > 2026-11-28 the Node 22 floor (P9-64), `docs/UPSTREAMS.md` (P9-65), the watchdog's Cronsole
 > template (P9-67), related report files (P9-13) and the move of the user docs onto the docs
-> site shipped. Open now: P9-71 (the `/api/open` Host check, first in the queue), P9-72 (a
-> watchdog launcher without VBScript), and the older P9 backlog; P9-49, P9-66 and P9-68 wait
+> site shipped. P9-71 (the `/api/open` Host check) shipped 2026-12-15. Open now: P9-72 (a
+> watchdog launcher without VBScript) and the older P9 backlog; P9-49, P9-66 and P9-68 wait
 > on the owner. The paragraph below is the 2026-11-06 state. Phases 0 to 4 shipped 2026-08-31, followed by two audits (P5,
 > P7), the merge into one process (P6) and the Links root (P8). Since 2026-09-22 the weekly
 > routine has worked the P9 backlog, the live work queue below the release line. Every release
@@ -88,7 +88,7 @@ Nothing below blocks go-live.
 
 ### 🛡️ Baseline audit fixes (2026-12-09)
 
-- [ ] P9-71 · **`/api/open` gets the loopback Host check.** It checks only `sameOrigin()` (`hub/hub.mjs`, the `/api/open` handler), while the other routes that act beyond reading also require `LOCAL_HOSTS`. With `allowedHosts` set and no access token, a peer on the tailnet can launch any file in a served root. Refuse a non-loopback Host with 403, as those routes do. Done when a test sends `/api/open` with an allowed non-loopback Host and gets 403, and the loopback case still launches. *(ECC baseline audit, 2026-12-09)*
+- [x] P9-71 · **`/api/open` gets the loopback Host check.** It checks only `sameOrigin()` (`hub/hub.mjs`, the `/api/open` handler), while the other routes that act beyond reading also require `LOCAL_HOSTS`. With `allowedHosts` set and no access token, a peer on the tailnet can launch any file in a served root. Refuse a non-loopback Host with 403, as those routes do. Done when a test sends `/api/open` with an allowed non-loopback Host and gets 403, and the loopback case still launches. *(ECC baseline audit, 2026-12-09)* — done 2026-12-15: after `sameOrigin()`, the handler refuses any Host outside `LOCAL_HOSTS` with 403 ("Files can only be opened on the computer running the hub.", which the page shows as its `could not open:` toast). A test in `access.test.mjs` starts a real hub with `allowedHosts: ["my-pc"]` and no token: `my-pc` reaches `/api/health` (200) but gets 403 from `/api/open`, while `127.0.0.1` and `localhost` get past the gate. The loopback case is checked with `in=nowhere`, which answers 400 only after the Host, root and existence checks, so the test proves the gate lets loopback through without launching anything on the machine running the tests; `launchNative()` itself keeps its own tests. Without the fix the new test fails (400, not 403). 133 → 134 tests
 
 <a id="remaining"></a>
 

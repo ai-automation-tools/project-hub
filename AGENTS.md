@@ -37,7 +37,7 @@ with a >100-captured-responses check, and `scripts/test-scaffold-skill.ps1` (the
 - **Zero dependencies.** No `npm install`, no lockfile, no bundler, no framework. Node ≥22 stdlib only — CI tests 22.0, so don't use newer APIs.
 - **No build step for the UI.** `hub/index.html` is served as-is.
 - **Every path-addressed endpoint goes through `resolveId()`** (roots + `SECRET_DIRS` + `CREDENTIAL_FILE` deny gate). A new `/api/*` route that reads a path without it is a vulnerability. Tests pin several of these wirings.
-- **Loopback only.** Host-header check and CSP on every response; `/api/open` is same-origin only. Never bind `0.0.0.0`.
+- **Loopback only.** Host-header check and CSP on every response; `/api/open` is same-origin and loopback-Host only (a tailnet peer can browse, never launch). Never bind `0.0.0.0`.
 - **Inline scripts need the `%NONCE%`.** The CSP rejects anything else.
 - **`sanitizeHtml()` rebuilds tags from an allowlist** — extend the allowlist, never loosen it to pass-through.
 - **No stray control bytes.** A test scans every source file; two past production defects were invisible bytes from a patch script. Prefer the Edit tool over scripted rewrites; re-run `npm test` after any scripted edit.

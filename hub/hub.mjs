@@ -768,8 +768,13 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/open') {
     // The only endpoint with a side effect outside the browser -- it shells out. A GET,
     // so a foreign page's <img src="...:4273/api/open?path=..."> would fire it without
-    // ever needing to read the response.
+    // ever needing to read the response. Launching runs on this PC, so like the other
+    // routes that reach beyond reading it takes a loopback Host too: with `allowedHosts`
+    // and no access token, a tailnet peer must not open files on the machine (P9-71).
     if (!sameOrigin(req)) { res.writeHead(403).end('cross-origin request refused'); return; }
+    if (!LOCAL_HOSTS.has(req.headers.host || '')) {
+      res.writeHead(403).end('Files can only be opened on the computer running the hub.'); return;
+    }
     const abs = resolveId.real(url.searchParams.get('path') || '');
     if (!abs) { res.writeHead(403).end('outside roots'); return; }
     if (!fs.existsSync(abs)) { res.writeHead(404).end('path no longer exists'); return; }

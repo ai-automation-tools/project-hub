@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Security: files open only from the computer running the hub.** `/api/open` (open, open in VS Code, reveal in Explorer) now refuses a request whose `Host` isn't loopback with 403, like adding a folder already did. With `allowedHosts` set and no access token, a device on the tailnet could launch any file in a mounted root on the PC; it can still browse and read *(roadmap: P9-71)*
 - **Roadmap sweep: "Where we are" refreshed.** The note was dated 2026-11-28; it now lists what shipped since (P9-13, P9-64, P9-65, P9-67, the docs-site move) and what is open (P9-71, P9-72, the owner items). No item changed state.
 - **Architecture diagram re-pinned to current main.** Weekly check: `hub/index.html` and `hub/scan.mjs` grew (folder landing pages, a new Settings option) and `demo.yml` now redeploys on every push to `main`; the eight cited line ranges moved and are updated, and no label, connection or card became untrue.
 - **Roadmap refresh: P9-72 added, a watchdog launcher that doesn't need VBScript.** The watchdog's task starts through `wscript.exe`, and Windows stops enabling VBScript by default around 2027, which would stop the watchdog with no error. It goes at the top of P9 because 2027 is three weeks off and the fix for `pwsh -WindowStyle Hidden` hasn't shipped.

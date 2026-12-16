@@ -15,7 +15,7 @@ The tables below are in `hub/scan.mjs`, the endpoints in `hub/hub.mjs`, and the 
 | `/api/links` | `path` | `sameOrigin` + `resolveId.real` | On-demand link check over the markdown under one folder (`checkLinks()` in `markdown.mjs`) |
 | `/api/repo/changes`, `/api/repo/diff` | `path` (+ `file` for diff) | `sameOrigin` + `resolveId.real`, 404 if no `.git`; the diff re-checks the file's own path, deleted ones too | A dirty repo's changed files, and one file's diff on demand |
 | `/api/roots` | POST/DELETE JSON `{…}` | `sameOrigin` + local host only; 4 KB cap | Add or remove a mounted folder from the machine running the hub. `POST` answers 409 when `countImages()` finds more than `IMAGE_WARN` (2,000) images; `force: true` adds it anyway |
-| `/api/open` | `path`, `in=code`, `reveal=1` | `resolveId` **+ `sameOrigin`** | The only endpoint with an effect outside the browser. Windows-specific |
+| `/api/open` | `path`, `in=code`, `reveal=1` | `resolveId.real` **+ `sameOrigin` + local host only** (P9-71) | The only endpoint with an effect outside the browser. Windows-specific |
 | `/api/events` | — | — | SSE, 25s heartbeat |
 | `/api/webmarks` | `source` | `sameOrigin`; id matched against discovered profiles, never a path | `webmarks.mjs`. Edge/Chrome/Brave `Bookmarks` JSON read live, `http(s)` links only |
 | `/api/favorites` | GET, or PUT `{roots}` as `application/json` | `sameOrigin` | `webmarks.mjs` `cleanTree()` / `saveFavorites()` → `favorites.json` beside the config (gitignored), tmp + rename, 5 MB cap |

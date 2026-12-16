@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -71,4 +72,35 @@ test('a hub started with HUB_TOKEN refuses without it, answers with it, and its 
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Strict/);
   assert.equal(await fetch(`${base}/api/favorites`, { headers: { cookie: cookie.split(';')[0] } }).then((r) => r.status), 200);
+});
+
+// P9-71: `allowedHosts` lets a tailnet peer browse, never launch a file on this PC.
+test('/api/open refuses an allowed non-loopback Host and still passes a loopback one', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-open-'));
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const config = path.join(dir, 'hub.config.json');
+  fs.mkdirSync(path.join(dir, 'docs'));
+  fs.writeFileSync(path.join(dir, 'docs', 'a.md'), '# a');
+  fs.writeFileSync(config, JSON.stringify({ name: 'Open_Test', port, title: 'Open test', base: dir.replaceAll('\\', '/'),
+    allowedHosts: ['my-pc'], sharedRoots: [{ name: 'Docs', dir: path.join(dir, 'docs').replaceAll('\\', '/') }] }));
+  const env = { ...process.env }; delete env.HUB_TOKEN;
+  const hub = spawn(process.execPath, [path.join(HERE, 'hub.mjs'), '--config', config], { env, stdio: 'ignore' });
+  t.after(() => { hub.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+  // fetch() won't send a Host of our choosing; http.request will.
+  const get = (host, pathname) => new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port, path: pathname, headers: { host: `${host}:${port}` } }, (res) => {
+      res.resume(); res.on('end', () => resolve(res.statusCode));
+    }).on('error', reject);
+  });
+  for (let i = 0; i < 120; i++) {
+    if (await get('127.0.0.1', '/api/health').catch(() => 0)) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  // `in=nowhere` is refused (400) only after the Host gate, the root check and the
+  // existence check, so a 400 proves loopback gets through without launching anything.
+  const open = '/api/open?path=docs/a.md&in=nowhere';
+  assert.equal(await get('my-pc', '/api/health'), 200, 'the allowed host can reach the hub');
+  assert.equal(await get('my-pc', open), 403);
+  assert.equal(await get('127.0.0.1', open), 400);
+  assert.equal(await get('localhost', open), 400);
 });

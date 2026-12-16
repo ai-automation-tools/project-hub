@@ -17,6 +17,6 @@ Check each changed hunk for:
 7. **Public hygiene** — no real paths, names, emails, hostnames or tokens; examples use `D:/Work`, `C:/Users/you`, `Example_Workspace`.
 8. **Skills** — every skill in this repo is owned here: `skills/project-hub-scaffold/` (installed to user scope from `main` by `agent-skills`, so it ships when merged) and `.claude/skills/project-hub-*`. A change to how the hub is configured or installed should update the scaffold skill in the same PR.
 9. **Settings file** — a new `localStorage` key is in `SETTINGS_KEYS` (`hub/navigation.mjs`) or on the test's not-exported list; a new server-side setting is read in the `#settings-export` handler, shaped in `importSettings()` and sent back in `importServerSettings()` through its own route. See "Adding or changing a setting" in `AGENTS.md`.
-10. **Tests** — new logic has a test in the matching `*.test.mjs`; run `cd Hub && npm test`.
+10. **Tests** — new logic has a test in the matching `*.test.mjs`; run `cd hub && npm test`.
 
 Report findings ranked by severity with `file:line`, the concrete failure, and the fix. If nothing is wrong, say so in one line. Do not edit files.

@@ -5,7 +5,7 @@ allowed-tools: Bash(npm test), Bash(node demo/build-demo.mjs), Bash(git diff *),
 
 Run from the repo root, stop at the first failure and report it:
 
-1. `cd Hub && npm test` — all tests must pass.
+1. `cd hub && npm test` — all tests must pass.
 2. `node demo/build-demo.mjs` — must finish without an `expected Nx … found M` assertion; report the captured-response count (CI requires > 100).
 3. `git diff HEAD` and `git status --short` — flag any added line containing a real machine path, personal name, email, hostname, or credential-shaped token (this repo is public), any new file under `projects/` other than `_example/`, and any new dependency in `hub/package.json`.
 

@@ -1,4 +1,6 @@
 ' Launch the watchdog hidden, relative to this wrapper; preserve its exit code.
+' Fallback only, kept for one release: Windows is retiring VBScript. New tasks use
+' run-watchdog-hidden.ps1, whose help has the command line.
 Option Explicit
 Dim shell, fso, here, cmd, rc
 Set shell = CreateObject("WScript.Shell")

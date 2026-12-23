@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { md2html, sanitizeHtml, frontmatter, blurb, loadConfig, loadProjectConfig, scopeRepos, ignoreWatchEvent, scanGap, slugifyHeading, parseLiveSites, DOC_FILE, folderStamps,
@@ -1629,15 +1630,46 @@ test('the Cronsole catalog in registry/ is current and validates', () => {
   // (https://project-hub.ai-automation-tools.dev/docs/health.html, The scheduled task: a console window every 15 minutes).
   const dog = TEMPLATES.find((t) => t.id === 'project-hub-watchdog');
   assert.equal(dog.trigger.cron, '*/15 * * * *');
-  assert.match(dog.commandTemplate, /^wscript\.exe "\{\{\w+\}\}"$/);
-  assert.match(fs.readFileSync(path.join(HERE, 'run-watchdog-hidden.vbs'), 'utf8'), /Watch-Hubs\.ps1.*-Restart -Quiet/);
+  assert.equal(dog.commandTemplate,
+    'conhost.exe --headless pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "{{watchdogScript}}"');
+  assert.doesNotMatch(JSON.stringify(dog), /wscript|vbs/i, 'nothing in the template needs VBScript');
+  // The help and the template must give the same command, or one of them is wrong.
+  const launch = dog.commandTemplate.split('"')[0];
+  for (const f of ['run-watchdog-hidden.ps1', 'Watch-Hubs.ps1']) {
+    assert.ok(fs.readFileSync(path.join(HERE, f), 'utf8').includes(launch), `${f} names the launcher`);
+  }
+});
+
+// P9-72: a headless conhost exits 0 whatever its child returned, so without the wrapper's
+// hand-off the task reports success on every restart. Runs the shipped wrapper beside a stub
+// Watch-Hubs.ps1, never the real one: that would check, and restart, the live hub.
+const canLaunch = process.platform === 'win32' && spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status === 0;
+test('the hidden watchdog launcher returns the watchdog\'s exit code', { skip: !canLaunch && 'needs Windows and pwsh' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub dog '));
+  try {
+    const wrapper = path.join(dir, 'run-watchdog-hidden.ps1');
+    fs.copyFileSync(path.join(HERE, 'run-watchdog-hidden.ps1'), wrapper);
+    const run = (last) => {
+      fs.writeFileSync(path.join(dir, 'Watch-Hubs.ps1'),
+        `param([switch] $Restart, [switch] $Quiet)\nSet-Content "$PSScriptRoot/args.txt" "$Restart $Quiet"\n${last}\n`);
+      // Through Start-Process, which like Task Scheduler hands conhost no std handles. Given
+      // Node's pipes (or NUL) it reads end-of-input and quits before pwsh has started.
+      return spawnSync('pwsh', ['-NoProfile', '-Command',
+        '$p = Start-Process conhost.exe -ArgumentList $env:LAUNCH -PassThru; $null = $p.Handle; $p.WaitForExit(); exit $p.ExitCode'],
+      { timeout: 60000, env: { ...process.env, LAUNCH: `--headless pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "${wrapper}"` } }).status;
+    };
+    assert.equal(run('exit 1'), 1, 'a restart was needed');
+    assert.equal(fs.readFileSync(path.join(dir, 'args.txt'), 'utf8').trim(), 'True True', '-Restart -Quiet reach it');
+    assert.equal(run('exit 0'), 0, 'all healthy');
+    assert.equal(run("throw 'broken'"), 1, 'a watchdog that dies is a problem, not a pass');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the catalog builder refuses what Cronsole would reject', () => {
   const good = TEMPLATES[0];
   const errs = (patch) => validateTemplate({ ...good, ...patch });
   assert.deepEqual(errs({}), []);
-  assert.match(errs({ commandTemplate: 'wscript.exe "{{other}}"' }).join(), /placeholders and parameters differ: other, watchdogScript/);
+  assert.match(errs({ commandTemplate: 'pwsh.exe "{{other}}"' }).join(), /placeholders and parameters differ: other, watchdogScript/);
   assert.match(errs({ trigger: { kind: 'schedule', cron: '*/15 * * *' } }).join(), /5-field/);
   assert.match(errs({ id: 'watchdog' }).join(), /project-hub-/);
   assert.match(errs({ compatibleTargets: ['windows', 'amiga'] }).join(), /compatibleTargets/);

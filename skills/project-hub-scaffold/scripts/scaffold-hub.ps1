@@ -28,7 +28,7 @@ $workspace = (Resolve-Path -LiteralPath $Dir).Path.Replace('\','/').TrimEnd('/')
 $source = (Resolve-Path -LiteralPath $HubDesignRoot).Path
 $engineFiles = @('hub.mjs','scan.mjs','markdown.mjs','index.html','navigation.mjs','open-native.mjs',
     'reports.mjs','webmarks.mjs','favorites.mjs','hub.test.mjs','reports.test.mjs','webmarks.test.mjs','favorites.test.mjs',
-    'package.json','Start-Hub.ps1','Watch-Hubs.ps1','run-watchdog-hidden.vbs')
+    'package.json','Start-Hub.ps1','Watch-Hubs.ps1','run-watchdog-hidden.ps1','run-watchdog-hidden.vbs')
 $required = @('hub/hub.mjs', 'project-hub/Start-Hub.ps1')
 if ($Standalone) {
     $required = @($engineFiles | ForEach-Object { 'hub/' + $_ }) + @('LICENSE',

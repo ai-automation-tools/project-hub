@@ -35,20 +35,21 @@ export const TEMPLATES = [
     name: 'Project Hub: Watchdog',
     description:
       'Checks every Project Hub in your clone answers /api/health, and restarts any that is down or ' +
-      'reports itself unwell. It runs hub\\Watch-Hubs.ps1 -Restart -Quiet through run-watchdog-hidden.vbs, ' +
-      'which starts PowerShell with no window: run straight from Task Scheduler, pwsh pops a console every ' +
-      '15 minutes. Restarts go through Start-Hub.ps1, which never stops a process that is not a hub. ' +
+      'reports itself unwell. It runs hub\\Watch-Hubs.ps1 -Restart -Quiet through run-watchdog-hidden.ps1, ' +
+      'under a headless console host so no window opens: run straight from Task Scheduler, pwsh pops a console ' +
+      'every 15 minutes. Restarts go through Start-Hub.ps1, which never stops a process that is not a hub. ' +
       'Each run appends a line to hub\\watchdog.log; the exit code is 0 when every hub was healthy and 1 ' +
       'when one needed a restart. Needs PowerShell 7 (pwsh) on PATH.',
-    runtime: 'vbscript',
+    runtime: 'executable',
     os: 'windows',
     category: 'monitoring',
     tags: ['project-hub', 'watchdog', 'health', 'windows'],
     icon: 'Activity',
     trigger: { kind: 'schedule', cron: '*/15 * * * *' },
     // The quotes around the placeholder are the tokenizer's signal that a path with spaces
-    // is one argument, as in Cronsole's own VBScript starter.
-    commandTemplate: 'wscript.exe "{{watchdogScript}}"',
+    // is one argument. The .ps1 wrapper, not Watch-Hubs.ps1 itself: a headless conhost always
+    // exits 0, and the wrapper is what makes it return the watchdog's code.
+    commandTemplate: 'conhost.exe --headless pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "{{watchdogScript}}"',
     parameters: [
       {
         key: 'watchdogScript',
@@ -56,13 +57,13 @@ export const TEMPLATES = [
         type: 'path',
         default: '',
         required: true,
-        help: 'Absolute path to hub\\run-watchdog-hidden.vbs in your Project Hub clone, e.g. C:\\Users\\you\\project-hub\\hub\\run-watchdog-hidden.vbs.',
+        help: 'Absolute path to hub\\run-watchdog-hidden.ps1 in your Project Hub clone, e.g. C:\\Users\\you\\project-hub\\hub\\run-watchdog-hidden.ps1.',
       },
     ],
     compatibleTargets: ['windows'],
     execution: { runLevel: 'limited' },
     author: 'ai-automation-tools',
-    version: '1.0.0',
+    version: '1.1.0',
   },
 ];
 

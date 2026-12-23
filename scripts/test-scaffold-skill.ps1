@@ -80,7 +80,7 @@ try {
     # Standalone: every engine file must exist in the source.
     $engine = 'hub.mjs', 'scan.mjs', 'markdown.mjs', 'index.html', 'navigation.mjs', 'open-native.mjs',
         'reports.mjs', 'webmarks.mjs', 'favorites.mjs', 'hub.test.mjs', 'reports.test.mjs',
-        'webmarks.test.mjs', 'favorites.test.mjs', 'package.json', 'Start-Hub.ps1', 'Watch-Hubs.ps1', 'run-watchdog-hidden.vbs'
+        'webmarks.test.mjs', 'favorites.test.mjs', 'package.json', 'Start-Hub.ps1', 'Watch-Hubs.ps1', 'run-watchdog-hidden.ps1', 'run-watchdog-hidden.vbs'
     $target = Join-Path $Tmp 'standalone'
     $err = Get-Thrown { & $Scaffold -Name Solo -Dir $ws1 -HubDesignRoot $hub -Standalone -TargetDir $target -Base $Tmp }
     Assert ($err -match 'Missing source: hub/') 'scaffold: standalone refuses a source missing engine files'

@@ -89,7 +89,10 @@ is needed. `npm test` in `hub/` runs all four test files. `npm start` uses the s
 server config. `npm run scan` writes an ignored filesystem index into that config
 folder. Windows launch: `project-hub/Start-Hub.ps1`; use `-Restart -NoBrowser` for
 an intentional restart. Optional `Watch-Hubs.ps1` checks health; `-Restart` enables
-recovery. The VBS wrapper runs it hidden from its own directory using `pwsh` on PATH.
+recovery. To schedule it with no window, point the task at `conhost.exe --headless pwsh.exe
+-NoProfile -ExecutionPolicy Bypass -File "<hub>/run-watchdog-hidden.ps1"` (`pwsh` on PATH);
+the wrapper passes the exit code through. `run-watchdog-hidden.vbs` is the old VBScript
+launcher, kept for one release.
 
 Ignore real configs, the Projects instance inventory, scans, logs, caches, secrets,
 editor wiring and private assets. Publish config examples and the complete skill.

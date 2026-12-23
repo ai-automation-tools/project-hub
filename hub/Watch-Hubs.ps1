@@ -27,8 +27,9 @@
 .EXAMPLE
     .\Watch-Hubs.ps1 -Restart -Quiet
 .EXAMPLE
-    # Optional: configure Task Scheduler to run wscript.exe with the absolute path
-    # to run-watchdog-hidden.vbs in this folder. Requires PowerShell 7 on PATH.
+    # Optional: a Task Scheduler action that opens no window and keeps the exit code.
+    # Requires PowerShell 7 on PATH.
+    conhost.exe --headless pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "<clone>\hub\run-watchdog-hidden.ps1"
 #>
 [CmdletBinding()]
 param(

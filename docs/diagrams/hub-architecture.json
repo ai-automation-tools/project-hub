@@ -10,7 +10,7 @@
       "url": "https://github.com/ai-automation-tools/project-hub.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8f0e97e365b35ba8f73f7e45192a4faf4c4eae47"
+      "revision": "c48fb4381ba6a9313e6520a0970846f8c05216e5"
     }
   },
   "components": [
@@ -93,8 +93,8 @@
         },
         {
           "path": "hub/hub.mjs",
-          "line": 795,
-          "end_line": 809,
+          "line": 800,
+          "end_line": 814,
           "label": "index.html placeholders per request"
         }
       ]
@@ -261,14 +261,14 @@
       "sources": [
         {
           "path": "hub/hub.mjs",
-          "line": 853,
-          "end_line": 886,
+          "line": 858,
+          "end_line": 891,
           "label": "gap from the last scan, then SSE only on change"
         },
         {
           "path": "hub/hub.mjs",
-          "line": 888,
-          "end_line": 906,
+          "line": 893,
+          "end_line": 911,
           "label": "fs.watch per root"
         }
       ]
@@ -296,8 +296,8 @@
         {
           "path": "hub/hub.mjs",
           "line": 768,
-          "end_line": 783,
-          "label": "/api/open, same-origin only"
+          "end_line": 788,
+          "label": "/api/open, this computer only"
         }
       ]
     },
@@ -318,8 +318,8 @@
       "sources": [
         {
           "path": "hub/Watch-Hubs.ps1",
-          "line": 77,
-          "end_line": 125,
+          "line": 78,
+          "end_line": 126,
           "label": "ping /api/health, restart via Start-Hub"
         }
       ]
@@ -493,7 +493,7 @@
       "items": [
         "Any Host header other than loopback or a listed allowedHosts name gets a 403, which stops DNS rebinding",
         "resolveId() admits only paths under a mounted root, never a secrets folder or a key or certificate file, and follows a symlink or junction to judge where it really points",
-        "/api/open, raw and preview files, repo diffs, the link check, favorites and webmarks are same-origin only; mounting a root also needs a loopback Host",
+        "/api/open, raw and preview files, repo diffs, the link check, favorites and webmarks are same-origin only; opening a file or mounting a root also needs a loopback Host",
         "Framing the hub is refused (frame-ancestors 'none') unless frameAncestors lists the page, such as the Suite shell, that may embed it",
         "With an access token set (HUB_TOKEN or an access-token file), every request but /api/health needs it as a bearer header or a login cookie"
       ]

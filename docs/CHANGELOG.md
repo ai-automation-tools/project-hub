@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Hub architecture diagram re-pinned.** Line ranges follow the current code, and the diagram now says `/api/open` works only from the computer running the hub
 - **The watchdog no longer needs VBScript.** Its scheduled task now runs `conhost.exe --headless pwsh.exe … -File run-watchdog-hidden.ps1`, which opens no window. A headless conhost always exits 0, so the new wrapper hands it the watchdog's exit code and the task's last result still says when a restart was needed. The Cronsole template (1.1.0) and the scaffold skill use it. An existing task keeps working until Windows turns VBScript off, around 2027: re-point it before then. `run-watchdog-hidden.vbs` stays for one release *(roadmap: P9-72)*
 - **Security: files open only from the computer running the hub.** `/api/open` (open, open in VS Code, reveal in Explorer) now refuses a request whose `Host` isn't loopback with 403, like adding a folder already did. With `allowedHosts` set and no access token, a device on the tailnet could launch any file in a mounted root on the PC; it can still browse and read *(roadmap: P9-71)*
 - **Roadmap sweep: "Where we are" refreshed.** The note was dated 2026-11-28; it now lists what shipped since (P9-13, P9-64, P9-65, P9-67, the docs-site move) and what is open (P9-71, P9-72, the owner items). No item changed state.

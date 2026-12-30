@@ -15,6 +15,8 @@ Right-click any row in the tree — folder or file — for copy and launch actio
 | Copy Relative Path | The tree id itself (drive-relative, `~/...` for user scope). |
 | Copy Hub Link | Stable Hub URL for this item. The document header also preserves the current heading. |
 | Copy as Markdown Link | Escaped `[name](<Hub URL>)`, including safe spaces and brackets. |
+| Select / Deselect for Context | Files only. Adds the file to the selection that **Copy context** uses; see [Copy context for an agent](#copy-context-for-an-agent-2026-12-29). |
+| Copy Context (n) | While files are selected. Same as the bar's **Copy context** button. |
 | Open / Open File | Same as the header button: PowerShell `Start-Process` on the path — browses into a folder, launches a file with its default app. |
 | Reveal in Explorer | Reveals the row *selected* in its parent Explorer window (`/api/open?...&reveal=1`), rather than opening it. This is the one destination "Open" doesn't cover: a file's own containing folder. |
 | Open in VS Code | `/api/open?in=code&path=...`. |
@@ -24,6 +26,10 @@ The menu distinguishes two kinds of absence. The synthetic Projects node has no 
 Originally implemented client-side as one `showCtxMenu()` in `index.html` (a `contextmenu` listener
 on `#tree`, positioned/clamped to the viewport, closed on outside click/scroll/Escape) —
 launch actions now use `open-native.mjs`, with paths passed through an environment variable to a fixed PowerShell command. `/api/open` returns 403/404/400 for invalid requests and 502 for launch failures.
+
+## Copy context for an agent (2026-12-29)
+
+Ctrl+click (Cmd+click) picks a file in the tree and Shift+click a range; from the keyboard, Ctrl+Space toggles the focused row, Shift+↑/↓ extends and Esc clears. The bar under the tree counts the picks. **Copy context** copies one Markdown line per file: title, relative path and Hub link. **Include contents** is off by default; it adds each file's text through `/api/file?raw=1`, capped by `CONTEXT_CAPS` at 20,000 characters a file and 60,000 in all, and names anything cut or left out. Picks live in memory only. The logic is `contextText()` and `rowRange()` in `navigation.mjs`.
 
 ## Large image folders
 

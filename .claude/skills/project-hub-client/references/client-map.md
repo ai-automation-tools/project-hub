@@ -48,6 +48,7 @@ way by those rather than by line number, which moves.
 | `Esc` | Clear the search, close the context menu | — |
 | `Ctrl`/`Cmd`+`D` | Pin the tree cursor, else the open document | Overrides the browser's own bookmark dialog |
 | Arrows in `#tree` | Tree navigation | `#tree` has its own handler |
+| `Ctrl`+`Space`, `Shift`+`↑`/`↓` in `#tree` | Pick files for **Copy context** (`S.picks`, `syncPicks`) | Files only; `Esc` clears the picks first |
 
 Any new global key handler must bail on `INPUT`/`TEXTAREA`/`SELECT` and on `#tree` focus.
 The image handler is the worked example.

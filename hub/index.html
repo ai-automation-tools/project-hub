@@ -163,7 +163,7 @@ aside{position:relative;width:min(var(--sbw,284px),50%);flex:0 0 auto;border-rig
 /* collapsed rail — the panel folds down to just the ex-head strip (so #sidetoggle,
    the control that reopens it, stays reachable) instead of vanishing entirely. */
 #app.rail aside{width:34px}
-#app.rail #tree,#app.rail .ex-foot{display:none}
+#app.rail #tree,#app.rail #picks,#app.rail .ex-foot{display:none}
 #app.rail .glyph,#app.rail .ex-title,#app.rail #collapse,#app.rail #addroot{display:none}
 #app.rail .ex-head{justify-content:center;padding:11px 0}
 /* drag handle — straddles the border so a couple stray px on either side still grabs it. */
@@ -200,6 +200,9 @@ aside{position:relative;width:min(var(--sbw,284px),50%);flex:0 0 auto;border-rig
 .node{display:flex;align-items:center;gap:6px;height:27px;padding-right:8px;cursor:pointer;border-radius:var(--r-sm);user-select:none;transition:background .15s}
 .node:hover{background:var(--surface-2)}
 .node.sel{background:color-mix(in srgb,var(--green) 13%,transparent)}
+/* Picked for "Copy context" (P9-14): a tick as well as the wash, so it isn't colour alone. */
+.node.picked{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+.node.picked .nm::before{content:"✓ ";color:var(--blue)}
 .node.drop{box-shadow:inset 0 2px 0 var(--green)}
 .node.dragging{opacity:.4}
 .node.sel .chev{color:var(--green-hi)}
@@ -217,6 +220,11 @@ aside{position:relative;width:min(var(--sbw,284px),50%);flex:0 0 auto;border-rig
 .node.sel .nm{color:var(--fg-max)}
 .bdg{font-family:var(--mono);font-size:10.5px;color:var(--dimmest)}
 .node:hover .bdg,.node.sel .bdg{color:var(--dimmer)}
+#picks{border-top:1px solid var(--line-a);padding:9px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;font-size:11.5px;color:var(--dim)}
+#picks[hidden]{display:none}
+#picks-count{flex:1 0 100%;color:var(--fg-mid)}
+#picks label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#picks .btn{height:26px;padding:0 9px;font-size:11.5px}
 .ex-foot{border-top:1px solid var(--line-a);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--dimmest)}
 #live{color:var(--ok);cursor:pointer;user-select:none}
 #live:hover{text-decoration:underline}
@@ -908,6 +916,12 @@ html.embed .themetog,html.embed .ex-head .glyph{display:none}
       </section>
     </div>
     <div id="tree"></div>
+    <div id="picks" role="group" aria-label="Selected files" hidden>
+      <span id="picks-count"></span>
+      <button class="btn" id="picks-copy" title="Copy titles, relative paths and Hub links for an agent">Copy context</button>
+      <button class="btn" id="picks-clear" title="Clear the selection (Esc in the tree)">Clear</button>
+      <label title="Add the files' text, up to a size limit"><input type="checkbox" id="picks-contents"> Include contents</label>
+    </div>
     <div class="ex-foot">
       <span id="foot-file">index.html</span>
       <span id="live">● connecting</span>
@@ -952,7 +966,7 @@ import { routeHash, parseRoute, searchHash, parseSearch, SEARCH_TYPES, filterSea
   BOOKMARKS_KEY, RECENT_KEY, parseList, isBookmarked, toggleBookmark, renameBookmark, moveBookmark, orderByIds, orderDots,
   setBookmarkGroup, renameBookmarkGroup, moveBookmarkGroup, groupBookmarks, exportPins, importPins, SETTINGS_KEYS, exportSettings, importSettings,
   pushRecent, resolveBookmarks, keyOf, removeBookmark, duplicateBookmark, absolutePath, vscodeFilePath, isMenuKey, menuStep, sidebarKeyWidth, shellKey, shellTargets,
-  reportGroups, formatLabel } from '/navigation.mjs';
+  reportGroups, formatLabel, rowRange, contextText } from '/navigation.mjs';
 import { nodeAt, insertNode, removeNode, editNode, moveNode, folderList as favoriteFolders, countLinks, linksIn, mergeImport,
   parseBookmarksHtml, toBookmarksHtml } from '/favorites.mjs';
 // P9-04: content-search answers by query, dropped whenever a new scan arrives (reindex).
@@ -1118,6 +1132,8 @@ const S = { data:null, byId:new Map(), parent:new Map(), index:[], sel:null, ope
   searchRoot:'', searchType:'',   // P9-02 root and type chips, see viewSearch
   searchContent:false,   // P9-04 "inside documents" toggle, see viewSearch
   docOff:new Set(),   // docFirst nodes the reader switched off this session, see viewDocFirst
+  picks:new Set(),   // files picked for "Copy context" (P9-14), in the order they were picked
+  pickFrom:null,   // where a Shift+click range starts: the last row clicked or toggled
   focus:null,   // id of the row holding the tree's keyboard cursor
   hit:-1 };     // index of the highlighted search result
 
@@ -2768,6 +2784,7 @@ function renderTree() {
   host.textContent = '';
   host.setAttribute('role', 'tree');
   host.setAttribute('aria-label', 'Project explorer');
+  host.setAttribute('aria-multiselectable', 'true');
   // Roving tabindex: exactly one row is a tab stop, and the arrow keys move it. A tree
   // where every row is tabbable is worse than one that is not tabbable at all.
   const rows = [];
@@ -2781,7 +2798,8 @@ function renderTree() {
       row.dataset.id = n.id;
       row.setAttribute('role', 'treeitem');
       row.setAttribute('aria-level', String(depth + 1));
-      row.setAttribute('aria-selected', String(S.sel === n.id));
+      // The open document is the current page; "selected" means picked, see syncPicks().
+      if (S.sel === n.id) row.setAttribute('aria-current', 'page');
       if (hasKids) row.setAttribute('aria-expanded', String(open));
       row.tabIndex = -1;
       rows.push(row);
@@ -2801,6 +2819,7 @@ function renderTree() {
     }
   })(S.data.tree, 0);
   host.append(frag);
+  syncPicks();
 
   // The tab stop follows the keyboard cursor, then the selection, then the first row.
   const wanted = rows.find((r) => r.dataset.id === S.focus)
@@ -2811,6 +2830,63 @@ function renderTree() {
     if (hadFocus) wanted.focus();
   }
 }
+
+// ── copy context for an agent (P9-14) ──────────────────────────────────────
+// Ctrl+click, Shift+click, Ctrl+Space and Shift+arrows pick files in the tree; the row menu
+// does it anywhere else. Opening a document keeps the picks, so you can read before adding.
+// Files only: a folder would stand for an unknown number of them.
+const pickable = (id) => { const n = S.byId.get(id); return !!n && !DIRISH.has(n.kind); };
+
+/** Paint the picks onto the rows already on screen, and the bar under the tree. */
+function syncPicks() {
+  for (const id of S.picks) if (!pickable(id)) S.picks.delete(id);   // gone since the last scan
+  for (const row of $('#tree').querySelectorAll('.node')) {
+    const on = S.picks.has(row.dataset.id);
+    row.classList.toggle('picked', on);
+    row.setAttribute('aria-selected', String(on));
+  }
+  const count = S.picks.size;
+  $('#picks').hidden = !count;
+  $('#picks-count').textContent = `${count} file${count === 1 ? '' : 's'} selected`;
+}
+
+function togglePick(id) {
+  S.pickFrom = id;
+  if (!pickable(id)) { toast('only files can be selected'); return; }
+  if (!S.picks.delete(id)) S.picks.add(id);
+  syncPicks();
+}
+
+function addPicks(ids) {
+  for (const id of ids) if (pickable(id)) S.picks.add(id);
+  syncPicks();
+}
+
+function clearPicks() { S.picks.clear(); S.pickFrom = null; syncPicks(); }
+
+// The view-source reply is the file's text, escaped inside a <pre>. Parsing it in a detached
+// document undoes the escaping and runs nothing, and the read stays behind /api/file's gate.
+async function readSource(id) {
+  const r = await fetch('/api/file?raw=1&path=' + encodeURIComponent(id));
+  if (!r.ok) throw new Error(await r.text());
+  return new DOMParser().parseFromString((await r.json()).html, 'text/html').querySelector('code').textContent;
+}
+
+async function copyContext() {
+  const items = [...S.picks].map((id) => {
+    const n = S.byId.get(id);
+    // A skill or routine is one row for a folder; its document is the file worth reading.
+    return { title: n.title || n.name, path: n.doc || id, link: hubLink(id) };
+  });
+  if (!items.length) return;
+  const contents = $('#picks-contents').checked;
+  const { text, partial } = await contextText(items, contents ? (item) => readSource(item.path) : null);
+  try { await navigator.clipboard.writeText(text); } catch { toast('copy failed'); return; }
+  toast(`copied context for ${items.length} file${items.length === 1 ? '' : 's'}` + (partial ? '; some contents were left out' : ''), partial ? 3000 : 1400);
+}
+$('#picks-copy').onclick = copyContext;
+// The bar hides itself, so focus goes back to the tree rather than to nowhere.
+$('#picks-clear').onclick = () => { clearPicks(); $('#tree .node[tabindex="0"]')?.focus(); };
 
 // A top-level folder drags onto another to take its place. Its own type, so nothing else
 // dragged over the tree lights a row up, and a root dropped elsewhere does nothing.
@@ -2856,6 +2932,16 @@ $('#tree').addEventListener('keydown', (e) => {
   const hasKids = !!n?.children?.length;
   const step = (j) => { const t = rows[Math.max(0, Math.min(rows.length - 1, j))]; if (t) focusNode(t.dataset.id); };
 
+  if (e.key === ' ' && e.ctrlKey) { togglePick(id); e.preventDefault(); return; }
+  if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    const to = rows[i + (e.key === 'ArrowDown' ? 1 : -1)]?.dataset.id;
+    if (to) { addPicks([id, to]); S.pickFrom = to; focusNode(to); }
+    e.preventDefault();
+    return;
+  }
+  // Only while something is picked; otherwise Escape is still the page's "clear the search".
+  if (e.key === 'Escape' && S.picks.size) { clearPicks(); e.stopPropagation(); return; }
+
   switch (e.key) {
     case 'ArrowDown': step(i + 1); break;
     case 'ArrowUp': step(i - 1); break;
@@ -2885,6 +2971,14 @@ $('#tree').addEventListener('click', (e) => {
   if (!row) return;
   const id = row.dataset.id;
   if (chev) { toggleFolder(id); return; }
+  if (e.ctrlKey || e.metaKey) { togglePick(id); focusNode(id); return; }
+  if (e.shiftKey) {
+    const rows = [...$('#tree').querySelectorAll('.node')].map((r) => r.dataset.id);
+    addPicks(rowRange(rows, S.pickFrom || S.sel, id));
+    focusNode(id);
+    return;
+  }
+  S.pickFrom = id;
   go(id);
 });
 
@@ -3001,6 +3095,11 @@ function showCtxMenu(x, y, n, opts = {}) {
     ctxItem('Copy Path', () => copy(winPath(n.id)), virtual),
     ctxItem('Copy Relative Path', () => copy(n.id), virtual),
     ctxItem('Copy as Markdown Link', () => copy(markdownLink(n.name, hubLink(n.id)))),
+    ...(pickable(n.id) ? [ctxItem(S.picks.has(n.id) ? 'Deselect for Context' : 'Select for Context', () => {
+      togglePick(n.id);
+      toast(`${S.picks.size} selected for context`);   // the tree may not be on screen
+    })] : []),
+    ...(S.picks.size ? [ctxItem(`Copy Context (${S.picks.size})`, copyContext)] : []),
     el('hr'),
     ctxItem(isDir ? 'Open' : 'Open File', () => requestOpen(n.id), unlaunchable),
     ctxItem('Reveal in Explorer', () => requestOpen(n.id, '&reveal=1'), unlaunchable),

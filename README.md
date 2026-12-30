@@ -51,6 +51,7 @@ open in tabs inside the hub.
 Repo pages show uncommitted changes with their diffs, and roadmap progress. Routines show
 whether their last run passed. The overview lists the documents changed this week, frontmatter
 tags are searchable, and a link check finds broken links and headings in a folder's Markdown.
+Select files in the tree to copy their titles, paths and links as context for an AI agent.
 
 One local server handles all your workspaces. No build step or runtime dependencies.
 

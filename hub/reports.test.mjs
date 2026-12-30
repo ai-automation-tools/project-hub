@@ -10,7 +10,7 @@ import { createReportHandler, REPORT_CSP } from './reports.mjs';
 import { kindOfFile, fileStamp, scanSignature } from './hub.mjs';
 import { routeHash, parseRoute, searchHash, parseSearch, documentTarget, markdownLink, includeInSearch,
   SEARCH_TYPES, filterSearchPool, rankSearch, editDistance, isMenuKey, menuStep, sidebarKeyWidth,
-  reportGroups, formatLabel } from './navigation.mjs';
+  reportGroups, formatLabel, rowRange, contextText, CONTEXT_CAPS } from './navigation.mjs';
 import { launchNative } from './open-native.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,50 @@ test('PDF and HTML report filenames enter search without indexing ordinary sourc
     assert.equal(includeInSearch({ name, kind: kindOfFile(name) }), true);
   }
   assert.equal(includeInSearch({ name: 'app.ts', kind: kindOfFile('app.ts') }), false);
+});
+
+test('copied context lists titles, paths and links, and holds contents only when asked (P9-14)', async () => {
+  const items = [
+    { title: 'Guide [v2]', path: 'Work/a b/guide.md', link: 'http://127.0.0.1:4273/#Work%2Fa%20b%2Fguide.md' },
+    { title: 'notes.txt', path: 'Work/odd`name.txt', link: 'http://127.0.0.1:4273/#x' },
+  ];
+  assert.deepEqual(await contextText(items), {
+    text: '- [Guide \\[v2\\]](<http://127.0.0.1:4273/#Work%2Fa%20b%2Fguide.md>): `Work/a b/guide.md`\n'
+      + '- [notes.txt](<http://127.0.0.1:4273/#x>): ``Work/odd`name.txt``\n',
+    partial: false,
+  });
+
+  const full = await contextText(items.slice(0, 1), async (it) => 'text of ' + it.path + '\n');
+  assert.ok(full.text.endsWith('\n\n## Work/a b/guide.md\n\n```\ntext of Work/a b/guide.md\n```\n'), full.text);
+  assert.equal(full.partial, false);
+  // A document with its own fences can't close the one around it.
+  const fenced = await contextText(items.slice(0, 1), async () => '````js\nx\n````');
+  assert.ok(fenced.text.includes('\n`````\n````js\nx\n````\n`````\n'), fenced.text);
+});
+
+test('context contents are capped per file and in total, and what is missing is named (P9-14)', async () => {
+  const items = ['a', 'b', 'c', 'd'].map((name) => ({ title: name, path: name, link: '#' + name }));
+  const reads = [];
+  const { text, partial } = await contextText(items, async ({ path: p }) => {
+    reads.push(p);
+    if (p === 'a') throw new Error('binary file');
+    return p.repeat(100);
+  }, { perFile: 60, total: 90 });
+  assert.equal(partial, true);
+  assert.ok(text.includes('## a\n\nContents left out: binary file'));
+  assert.ok(text.includes('b'.repeat(60) + '\n```\n\nCut to the first 60 of 100 characters.'));
+  assert.ok(text.includes('c'.repeat(30) + '\n```\n\nCut to the first 30 of 100 characters.'));
+  assert.ok(text.includes('## d\n\nContents left out: the size limit was reached.'));
+  assert.deepEqual(reads, ['a', 'b', 'c'], 'nothing is read once the total is used up');
+  assert.ok(CONTEXT_CAPS.perFile <= CONTEXT_CAPS.total);
+});
+
+test('a Shift+click range runs either way and falls back to the clicked row (P9-14)', () => {
+  const rows = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(rowRange(rows, 'b', 'd'), ['b', 'c', 'd']);
+  assert.deepEqual(rowRange(rows, 'd', 'b'), ['b', 'c', 'd']);
+  assert.deepEqual(rowRange(rows, 'folded-away', 'c'), ['c']);
+  assert.deepEqual(rowRange(rows, null, 'c'), ['c']);
 });
 
 test('search routes round-trip so Back returns to the results, not the previous document', () => {

@@ -161,6 +161,49 @@ export function markdownLink(label, destination) {
   return '[' + label.replace(/[\\\[\]]/g, '\\$&') + '](<' + destination.replace(/ /g, '%20').replace(/</g, '%3C').replace(/>/g, '%3E') + '>)';
 }
 
+// ── copy context for an agent (P9-14) ──────────────────────────────────────
+// What gets pasted into an agent's prompt: one line per file, and the files' text only when
+// asked for. The caps are in characters; 60,000 is roughly 15,000 tokens of English.
+export const CONTEXT_CAPS = { perFile: 20000, total: 60000 };
+
+/** The part of `ids` (rows in screen order) between two rows, whichever comes first. */
+export function rowRange(ids, from, to) {
+  const a = ids.indexOf(from), b = ids.indexOf(to);
+  return a < 0 || b < 0 ? ids.filter((id) => id === to) : ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+}
+
+// Backticks one longer than any run inside `text`, so a file with its own code fences
+// can't close the one around it.
+const ticks = (text, min) => '`'.repeat(Math.max(min, ...(text.match(/`+/g) || []).map((run) => run.length + 1)));
+
+/**
+ * `items` are `{ title, path, link }`. `read(item)` resolves to a file's text, and passing
+ * it is what includes contents. Everything a cap or a failed read leaves out is named in the
+ * text, so the agent knows to open the file itself, and `partial` says that it happened.
+ */
+export async function contextText(items, read = null, caps = CONTEXT_CAPS) {
+  const out = [items.map(({ title, path, link }) => {
+    const t = ticks(path, 1);
+    return `- ${markdownLink(title, link)}: ${t}${path}${t}`;
+  }).join('\n')];
+  let room = caps.total, partial = false;
+  if (read) for (const item of items) {
+    const head = '## ' + item.path + '\n\n';
+    let text = null, note = 'Contents left out: the size limit was reached.';
+    if (room > 0) {
+      try { text = await read(item); } catch (e) { note = `Contents left out: ${e.message}`; }
+    }
+    if (text === null) { out.push(head + note); partial = true; continue; }
+    const kept = text.slice(0, Math.min(caps.perFile, room));
+    room -= kept.length;
+    const fence = ticks(kept, 3);
+    out.push(head + fence + '\n' + kept.replace(/\n$/, '') + '\n' + fence
+      + (kept.length < text.length ? `\n\nCut to the first ${kept.length} of ${text.length} characters.` : ''));
+    if (kept.length < text.length) partial = true;
+  }
+  return { text: out.join('\n\n') + '\n', partial };
+}
+
 export function includeInSearch(node) {
   return node.kind !== 'file';
 }

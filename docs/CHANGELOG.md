@@ -16,6 +16,7 @@ in the same commit, tagged *(roadmap: P9-NN)*.
 
 ## Unreleased
 
+- **Roadmap sweep: P9-73 added, "Where we are" refreshed.** This machine's watchdog task still starts through VBScript, so re-pointing it is now an owner item; the note was dated 2026-12-12 and now includes P9-14. No item changed state.
 - **Copy context for an agent.** Pick files in the Explorer tree (Ctrl+click, Shift+click for a range, Ctrl+Space or Shift+arrows from the keyboard, or *Select for Context* in any file's row menu), then **Copy context** in the bar under the tree copies one line per file: title, relative path and Hub link. *Include contents* is off by default and adds the files' text, up to 20,000 characters a file and 60,000 in all, naming whatever was left out. The tree now marks the open document with `aria-current`, and `aria-selected` means picked *(roadmap: P9-14)*
 - **Hub architecture diagram re-pinned.** Line ranges follow the current code, and the diagram now says `/api/open` works only from the computer running the hub
 - **The watchdog no longer needs VBScript.** Its scheduled task now runs `conhost.exe --headless pwsh.exe … -File run-watchdog-hidden.ps1`, which opens no window. A headless conhost always exits 0, so the new wrapper hands it the watchdog's exit code and the task's last result still says when a restart was needed. The Cronsole template (1.1.0) and the scaffold skill use it. An existing task keeps working until Windows turns VBScript off, around 2027: re-point it before then. `run-watchdog-hidden.vbs` stays for one release *(roadmap: P9-72)*
